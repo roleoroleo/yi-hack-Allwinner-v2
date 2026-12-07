@@ -152,9 +152,14 @@ RTPSink* ADTSAudioFramedMemoryServerMediaSubsession
                     unsigned char rtpPayloadTypeIfDynamic,
                     FramedSource* inputSource) {
 
-    return MPEG4GenericRTPSink::createNew(envir(), rtpGroupsock,
+    // Audio frames are small: don't give the sink the (possibly large) video buffer
+    unsigned savedMaxSize = OutPacketBuffer::maxSize;
+    OutPacketBuffer::maxSize = OUTPUT_BUFFER_SIZE_AUDIO;
+    RTPSink* sink = MPEG4GenericRTPSink::createNew(envir(), rtpGroupsock,
                                         rtpPayloadTypeIfDynamic,
                                         fSamplingFrequency,
                                         "audio", "AAC-hbr", fConfigStr,
                                         fNumChannels);
+    OutPacketBuffer::maxSize = savedMaxSize;
+    return sink;
 }

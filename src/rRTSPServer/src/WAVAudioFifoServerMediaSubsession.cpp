@@ -210,9 +210,14 @@ RTPSink* WAVAudioFifoServerMediaSubsession
             break;
         }
         if (debug & 8) fprintf(stderr, "%lld: WAVAudioFifoServerMediaSubsession - Create SimpleRTPSink: %s, freq: %d, channels %d\n", current_timestamp(), mimeType, fSamplingFrequency, fNumChannels);
-        return SimpleRTPSink::createNew(envir(), rtpGroupsock,
+        // Audio frames are small: don't give the sink the (possibly large) video buffer
+        unsigned savedMaxSize = OutPacketBuffer::maxSize;
+        OutPacketBuffer::maxSize = OUTPUT_BUFFER_SIZE_AUDIO;
+        RTPSink* sink = SimpleRTPSink::createNew(envir(), rtpGroupsock,
                                         payloadFormatCode, fSamplingFrequency,
                                         "audio", mimeType, fNumChannels);
+        OutPacketBuffer::maxSize = savedMaxSize;
+        return sink;
     } while (0);
 
     // An error occurred:

@@ -104,6 +104,21 @@ init_config()
         if [[ $(get_config RTSP_USE_SLOT) == "yes" ]]; then
             RTSP_USE_SLOT="-S -2"
         fi
+        if [[ "$RTSP_DAEMON" == "rRTSPServer" ]]; then
+            # Output buffer: frames larger than this are dropped.
+            # Empty: 1 MB for the 2304x1296 models, 512 KB for the others.
+            RTSP_BUFFER_SIZE=$(get_config RTSP_BUFFER_SIZE)
+            case $RTSP_BUFFER_SIZE in
+                ''|*[!0-9]*)
+                    if [[ "$MODEL_SUFFIX" == "h51ga" ]] || [[ "$MODEL_SUFFIX" == "h60ga" ]] || [[ "$MODEL_SUFFIX" == "y623" ]] || [[ "$MODEL_SUFFIX" == "qg311r" ]]; then
+                        RTSP_BUFFER_SIZE=1048576
+                    else
+                        RTSP_BUFFER_SIZE=524288
+                    fi
+                    ;;
+            esac
+            RTSP_BUFFER="-B $RTSP_BUFFER_SIZE"
+        fi
     fi
 
     if [[ $(get_config ONVIF_NETIF) == "wlan0" ]] ; then
@@ -212,9 +227,9 @@ start_rtsp()
                 sleep 1
             fi
             if [ "$SYSLOG" == "yes" ]; then
-                ( $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r low $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC 2>&1 | logger -t rtsp-server ) &
+                ( $RTSP_DAEMON $RTSP_USE_SLOT $RTSP_BUFFER -m $MODEL_SUFFIX -r low $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC 2>&1 | logger -t rtsp-server ) &
             else
-                $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r low $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC &
+                $RTSP_DAEMON $RTSP_USE_SLOT $RTSP_BUFFER -m $MODEL_SUFFIX -r low $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC &
             fi
         elif [[ $RTSP_RES == "high" ]]; then
             if [ "$RTSP_ALT" == "alternative" ]; then
@@ -222,9 +237,9 @@ start_rtsp()
                 sleep 1
             fi
             if [ "$SYSLOG" == "yes" ]; then
-                ( $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r high $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC 2>&1 | logger -t rtsp-server ) &
+                ( $RTSP_DAEMON $RTSP_USE_SLOT $RTSP_BUFFER -m $MODEL_SUFFIX -r high $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC 2>&1 | logger -t rtsp-server ) &
             else
-                $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r high $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC &
+                $RTSP_DAEMON $RTSP_USE_SLOT $RTSP_BUFFER -m $MODEL_SUFFIX -r high $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC &
             fi
         elif [[ $RTSP_RES == "both" ]]; then
             if [ "$RTSP_ALT" == "alternative" ]; then
@@ -232,9 +247,9 @@ start_rtsp()
                 sleep 1
             fi
             if [ "$SYSLOG" == "yes" ]; then
-                ( $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r both $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC 2>&1 | logger -t rtsp-server ) &
+                ( $RTSP_DAEMON $RTSP_USE_SLOT $RTSP_BUFFER -m $MODEL_SUFFIX -r both $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC 2>&1 | logger -t rtsp-server ) &
             else
-                $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r both $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC &
+                $RTSP_DAEMON $RTSP_USE_SLOT $RTSP_BUFFER -m $MODEL_SUFFIX -r both $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC &
             fi
         fi
 

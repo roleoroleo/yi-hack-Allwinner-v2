@@ -222,6 +222,7 @@ int audio;
 int port;
 int sps_timing_info;
 int debug;
+int out_buffer_size;
 
 int slot;                                   // reader slot, SLOT_DISABLED for the polling mode
 int slot_size;                              // size of a slot in the layout of this buffer
@@ -1398,6 +1399,8 @@ void print_usage(char *progname)
     fprintf(stderr, "\t\tset username\n");
     fprintf(stderr, "\t-w PASSWORD,  --password PASSWORD\n");
     fprintf(stderr, "\t\tset password\n");
+    fprintf(stderr, "\t-B SIZE,  --buffer_size SIZE\n");
+    fprintf(stderr, "\t\tset the RTSP output buffer size in bytes, %d-%d (default %d)\n", OUTPUT_BUFFER_SIZE_MIN, OUTPUT_BUFFER_SIZE_MAX, OUTPUT_BUFFER_SIZE_HIGH);
     fprintf(stderr, "\t-S SLOT,  --slot SLOT\n");
     fprintf(stderr, "\t\treader slot 0-16, -1 to poll the buffer, -2 auto (default -1, auto = 15, else 14; v1 models: 16, else 15)\n");
     fprintf(stderr, "\t-d DEBUG, --debug DEBUG\n");
@@ -1435,6 +1438,7 @@ int main(int argc, char** argv)
     port = 554;
     sps_timing_info = 1;
     debug = 0;
+    out_buffer_size = OUTPUT_BUFFER_SIZE_HIGH;
     slot = SLOT_DISABLED;
     v = 2;
     enable_speaker = False;
@@ -1461,6 +1465,7 @@ int main(int argc, char** argv)
             {"sti",  no_argument, 0, 's'},
             {"user",  required_argument, 0, 'u'},
             {"password",  required_argument, 0, 'w'},
+            {"buffer_size",  required_argument, 0, 'B'},
             {"slot",  required_argument, 0, 'S'},
             {"debug",  required_argument, 0, 'd'},
             {"help",  no_argument, 0, 'h'},
@@ -1469,7 +1474,7 @@ int main(int argc, char** argv)
         /* getopt_long stores the option index here. */
         int option_index = 0;
 
-        c = getopt_long (argc, argv, "m:r:a:b:p:su:w:S:d:h",
+        c = getopt_long (argc, argv, "m:r:a:b:p:su:w:B:S:d:h",
                          long_options, &option_index);
 
         /* Detect the end of the options. */
@@ -1624,6 +1629,18 @@ int main(int argc, char** argv)
                 strcpy(pwd, optarg);
             }
             break;
+
+        case 'B': {
+            errno = 0;
+            long bs = strtol(optarg, &endptr, 10);
+            if ((errno != 0) || (endptr == optarg) || (*endptr != '\0') ||
+                    (bs < OUTPUT_BUFFER_SIZE_MIN) || (bs > OUTPUT_BUFFER_SIZE_MAX)) {
+                print_usage(argv[0]);
+                exit(EXIT_FAILURE);
+            }
+            out_buffer_size = (int) bs;
+            break;
+        }
 
         case 'S':
             slot = atoi(optarg);
@@ -1802,6 +1819,11 @@ int main(int argc, char** argv)
     str = getenv("RRTSP_DEBUG");
     if ((str != NULL) && (sscanf (str, "%i", &nm) == 1) && (nm >= 0)) {
         debug = nm;
+    }
+
+    str = getenv("RRTSP_BUFFER_SIZE");
+    if ((str != NULL) && (sscanf (str, "%i", &nm) == 1) && (nm >= OUTPUT_BUFFER_SIZE_MIN) && (nm <= OUTPUT_BUFFER_SIZE_MAX)) {
+        out_buffer_size = nm;
     }
 
     str = getenv("RRTSP_SLOT");
@@ -2017,7 +2039,8 @@ int main(int argc, char** argv)
     char const* descriptionString = "Session streamed by \"rRTSPServer\"";
 
     // First, make sure that the RTPSinks' buffers will be large enough to handle the huge size of DV frames (as big as 288000).
-    OutPacketBuffer::maxSize = OUTPUT_BUFFER_SIZE_HIGH;
+    OutPacketBuffer::maxSize = out_buffer_size;
+    if (debug) fprintf(stderr, "%lld: RTSP output buffer size is %d\n", current_timestamp(), out_buffer_size);
 
     // Set up each of the possible streams that can be served by the
     // RTSP server.  Each such stream is implemented using a

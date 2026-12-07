@@ -199,7 +199,7 @@ void VideoFramedMemorySource::doGetNextFrame() {
         // The frame is larger than the available buffer: drop it
         fFrameSize = 0;
         fNumTruncatedBytes = 0;
-        fprintf(stderr, "%lld: VideoFramedMemorySource - doGetNextFrame() error - frame larger than buffer %d/%d - frame lost\n", current_timestamp(), size, fMaxSize);
+        fprintf(stderr, "%lld: VideoFramedMemorySource - doGetNextFrame() error - frame larger than buffer %d/%d - frame lost (increase RTSP_BUFFER_SIZE)\n", current_timestamp(), size, fMaxSize);
     }
 
     if (!fUseTimeForPres) {

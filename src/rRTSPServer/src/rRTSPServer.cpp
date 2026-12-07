@@ -1626,7 +1626,18 @@ int main(int argc, char** argv)
             break;
 
         case 'S':
-            slot = atoi(optarg);
+            errno = 0;    /* To distinguish success/failure after call */
+            slot = strtol(optarg, &endptr, 10);
+
+            /* Check for various possible errors */
+            if ((errno == ERANGE && (port == LONG_MAX || port == LONG_MIN))) {
+                print_usage(argv[0]);
+                exit(EXIT_FAILURE);
+            }
+            if (endptr == optarg) {
+                print_usage(argv[0]);
+                exit(EXIT_FAILURE);
+            }
             if ((slot < SLOT_AUTO) || (slot >= FSHARE_SLOTS)) {
                 print_usage(argv[0]);
                 exit(EXIT_FAILURE);

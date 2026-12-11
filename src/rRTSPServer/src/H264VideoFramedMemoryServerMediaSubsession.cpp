@@ -112,7 +112,8 @@ FramedSource* H264VideoFramedMemoryServerMediaSubsession::createNewStreamSource(
         estBitrate = 500; // kbps, estimate
 
     // Create the video source:
-    VideoFramedMemorySource* memorySource = VideoFramedMemorySource::createNew(envir(), 264, fQBuffer, fUseTimeForPres, 50000);
+    // The live encoder already paces the frames.
+    VideoFramedMemorySource* memorySource = VideoFramedMemorySource::createNew(envir(), 264, fQBuffer, fUseTimeForPres, 0);
     if (memorySource == NULL) return NULL;
 
     // Create a framer for the Video Elementary Stream:

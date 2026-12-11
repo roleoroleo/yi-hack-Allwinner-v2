@@ -1422,13 +1422,18 @@ int main(int argc, char **argv) {
             priority = 1;
             break;
 
-        case 'S':
-            slot = atoi(optarg);
-            if ((slot < SLOT_AUTO) || (slot >= FSHARE_SLOTS)) {
+        case 'S': {
+            char *end;
+            errno = 0;
+            long value = strtol(optarg, &end, 10);
+            if (errno == ERANGE || end == optarg || *end != '\0' ||
+                    value < SLOT_AUTO || value >= FSHARE_SLOTS) {
                 fprintf(stderr, "invalid slot %s\n", optarg);
                 return -1;
             }
+            slot = (int) value;
             break;
+        }
 
         case 'd':
             fprintf (stderr, "debug on\n");

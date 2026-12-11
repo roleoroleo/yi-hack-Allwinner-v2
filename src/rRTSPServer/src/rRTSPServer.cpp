@@ -1489,6 +1489,20 @@ static void announceStream(RTSPServer* rtspServer, ServerMediaSession* sms, char
     delete[] url;
 }
 
+static bool parseSlot(const char *text, int base, int &parsedSlot)
+{
+    char *end;
+    errno = 0;
+    long value = strtol(text, &end, base);
+    if (errno == ERANGE || end == text || *end != '\0' ||
+            value < SLOT_AUTO || value >= FSHARE_SLOTS) {
+        return false;
+    }
+
+    parsedSlot = (int) value;
+    return true;
+}
+
 void print_usage(char *progname)
 {
     fprintf(stderr, "\nUsage: %s [options]\n\n", progname);
@@ -1737,19 +1751,7 @@ int main(int argc, char** argv)
             break;
 
         case 'S':
-            errno = 0;    /* To distinguish success/failure after call */
-            slot = strtol(optarg, &endptr, 10);
-
-            /* Check for various possible errors */
-            if ((errno == ERANGE && (port == LONG_MAX || port == LONG_MIN))) {
-                print_usage(argv[0]);
-                exit(EXIT_FAILURE);
-            }
-            if (endptr == optarg) {
-                print_usage(argv[0]);
-                exit(EXIT_FAILURE);
-            }
-            if ((slot < SLOT_AUTO) || (slot >= FSHARE_SLOTS)) {
+            if (!parseSlot(optarg, 10, slot)) {
                 print_usage(argv[0]);
                 exit(EXIT_FAILURE);
             }
@@ -1927,8 +1929,8 @@ int main(int argc, char** argv)
     }
 
     str = getenv("RRTSP_SLOT");
-    if ((str != NULL) && (sscanf (str, "%i", &nm) == 1) && (nm >= SLOT_AUTO) && (nm < FSHARE_SLOTS)) {
-        slot = nm;
+    if (str != NULL) {
+        parseSlot(str, 0, slot);
     }
 
     str = getenv("RRTSP_USER");

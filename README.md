@@ -144,6 +144,7 @@ Currently this project supports only the following cameras:
 | Yi 1080p Home | * | 9.0.53* | y211ba | - |
 | Yi 1080p Home | QFUS - RFUS | 9.0.35* | y291ga | - |
 | Yi 1080p Home | QFUS - RFUS | 12.0.35* | y291ga | - |
+| Yi 1080p Home | * | 9.0.58* | y213ga | - |
 | Yi Outdoor 1080p | IFUS - RFUS | 9.0.26* | h30ga | - |
 | Yi Outdoor 1080p | IFUS - RFUS | 11.1.26* | h30ga | - |
 | Yi 1080p Dome | *FUS | 9.0.05* | r30gb | beta version (check this issue https://github.com/roleoroleo/yi-hack-Allwinner-v2/issues/484) |
@@ -161,7 +162,9 @@ Currently this project supports only the following cameras:
 | Yi Dome Guard | RFUS | 12.1.47* | r35gb or r37gb | https://github.com/roleoroleo/yi-hack-Allwinner-v2/issues/1156 |
 | Yi Pro 2K Home | RFUS - YFUS - ZFUS | 12.0.51* | y623 | - |
 | Kami mini home | IFUS | 9.0.20* | y28ga | - |
+| Yi Outdoor | - | 9.0.08* | q705br | - |
 | MIBAO G1 1296p dome | - | 9.0.04* | qg311r | - |
+| - | - | 9.0.07* | q321br_lsx | - |
 | BLITZWOLF BW-YIC1 | - | 9.0.41* | b091qp | - |
 | ESCAM PT202 | - | 9.0.41* | b091qp | https://github.com/roleoroleo/yi-hack-Allwinner-v2/discussions/624#discussioncomment-5816561 |
 | YS-QC-02 | - | 9.0.41* | b091qp | https://github.com/roleoroleo/yi-hack_ha_integration/issues/84 |

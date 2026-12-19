@@ -288,8 +288,9 @@ long long current_timestamp()
 }
 
 /*
- * Map a camera frame timestamp (uint32 ms since boot, wraps ~every 49 days,
- * not wall-clock) to a real wall-clock presentation time suitable for RTP/RTCP.
+ * Map a camera frame timestamp (UTC ms truncated to 32 bits, wraps ~every 49
+ * days, see struct frame_header) to a full wall-clock presentation time suitable
+ * for RTP/RTCP.
  *
  * The anchor (camera_ms <-> wall clock) is held by the CALLER and is therefore
  * PER-SOURCE: video and audio each keep their own anchor. This avoids coupling
@@ -326,6 +327,15 @@ void frametime_to_presentation(uint32_t frame_time, struct timeval *pt,
     uint64_t usec = (uint64_t) anchor_wall->tv_usec + (uint64_t)(delta_ms % 1000) * 1000;
     pt->tv_sec  = anchor_wall->tv_sec + (time_t)(delta_ms / 1000) + (time_t)(usec / 1000000);
     pt->tv_usec = (long)(usec % 1000000);
+
+    // Move the anchor forward in whole hours, so that delta_ms never reaches 2^31 ms (24.85 days), where the
+    // signed check above would re-anchor. *pt doesn't change. At least one hour is left behind the newest
+    // frame, so a slightly older frame still gets its own time.
+    if (delta_ms >= 2 * 3600000u) {
+        uint32_t hours = delta_ms / 3600000u - 1;
+        anchor_wall->tv_sec += (time_t)hours * 3600;
+        *anchor_ft += hours * 3600000u;
+    }
 }
 
 /* Locate a string in the circular buffer */

@@ -34,6 +34,11 @@ fi
 for DIR in * ; do
     if [ -d $DIR ]; then
         FILENAME=`cat $DIR/filename`
+        if [ -f $DIR/mtdblock1.bin ]; then
+            KSIZE=$(( $(od -An -tu4 --endian=big -j12 -N4 $DIR/mtdblock1.bin) + 64 ))
+            head -c $KSIZE $DIR/mtdblock1.bin > $DIR/kernel_$FILENAME
+            mkimage -l $DIR/kernel_$FILENAME
+        fi
         if [ -f $DIR/mtdblock2.bin ]; then
             mkimage -A arm -O linux -T filesystem -C none -a 0x0 -e 0x0 -n "xiaoyi-rootfs" -d $DIR/mtdblock2.bin $DIR/rootfs_$FILENAME
             gzip $DIR/rootfs_$FILENAME

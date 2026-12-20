@@ -151,7 +151,7 @@ unsigned char SPS5_640X360[]        = {0x00, 0x00, 0x00, 0x01, 0x42, 0x01, 0x01,
                                        0x60, 0x00, 0x00, 0x03, 0x00, 0x00, 0x03, 0x00,
                                        0x00, 0x03, 0x00, 0x00, 0x03, 0x00, 0x7B, 0xA0,
                                        0x05, 0x02, 0x01, 0x69, 0xFE, 0x5A, 0xEE, 0x44};
-// SPS5_640X360 with timing info: full SPS of our rmm (SPS5_640X360 is its first 32 bytes)
+// SPS5_640X360 with timing info: full SPS (SPS5_640X360 is its first 32 bytes)
 unsigned char SPS5_640X360_TI[]     = {0x00, 0x00, 0x00, 0x01, 0x42, 0x01, 0x01, 0x01,
                                        0x60, 0x00, 0x00, 0x03, 0x00, 0x00, 0x03, 0x00,
                                        0x00, 0x03, 0x00, 0x00, 0x03, 0x00, 0x7B, 0xA0,
@@ -197,7 +197,7 @@ unsigned char SPS5_3_1920X1080[]    = {0x00, 0x00, 0x00, 0x01, 0x42, 0x01, 0x01,
                                        0x12, 0x20, 0xB2, 0xFC, 0xF3, 0xCF, 0x3C, 0xF3,
                                        0xCF, 0x3C, 0xF3, 0xCF, 0x3C, 0xF3, 0xCF, 0x3C,
                                        0xF3, 0xCB, 0x53};
-// SPS5_3_1920X1080 with timing info: full SPS of our rmm (SPS5_3_1920X1080 is its first 51 bytes)
+// SPS5_3_1920X1080 with timing info: full SPS (SPS5_3_1920X1080 is its first 51 bytes)
 unsigned char SPS5_3_1920X1080_TI[] = {0x00, 0x00, 0x00, 0x01, 0x42, 0x01, 0x01, 0x01,
                                        0x60, 0x00, 0x00, 0x03, 0x00, 0x00, 0x03, 0x00,
                                        0x00, 0x03, 0x00, 0x00, 0x03, 0x00, 0x7B, 0xA0,
@@ -602,7 +602,7 @@ int fshare_slot_size(int offset, int header_size)
  * @second: set to the slot tried if @first is busy
  * @v1: the model is a v1 one (y20ga, y25ga, y30qa, y501gc)
  *
- * The slots that the stock apps of the model don't use, see "fshare reader slots".
+ * The free slots, see "fshare reader slots".
  */
 void slot_auto_choice(int *first, int *second, int v1)
 {
@@ -633,7 +633,7 @@ struct fshare_slot *slot_ptr(int s)
  * @s: slot number
  * @mask: frame types to receive, see struct fshare_slot
  *
- * The stock readers change it holding the writer lock.
+ * The readers change it holding the writer lock.
  */
 void slot_set_mask(int s, uint16_t mask)
 {
@@ -827,7 +827,7 @@ unsigned char *get_vps_ti(int *len, int frame_type, unsigned char *data, int dat
     else if (frame_type == TYPE_HIGH) t = stream_type.sps_type_high;
     else return NULL;
 
-    // our rmm uses the same VPS for both streams
+    // the producer uses the same VPS for both streams
     if ((t == 0x0802) || (t == 0x4001) || (t == 0x4002))
         return ps_ti(len, data, data_len, VPS5_1920X1080, sizeof(VPS5_1920X1080), sizeof(VPS5_1920X1080),
                      VPS5_1920X1080_TI, sizeof(VPS5_1920X1080_TI));

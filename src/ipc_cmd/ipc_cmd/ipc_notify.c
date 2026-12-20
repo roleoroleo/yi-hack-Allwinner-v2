@@ -116,7 +116,7 @@ void main(int argc, char ** argv)
     int  queue_number;
     char *command = 0;
     char *endptr;
-    
+
     while (1) {
         static struct option long_options[] =
         {
@@ -191,8 +191,8 @@ void main(int argc, char ** argv)
 
     char buffer[IPC_MESSAGE_MAX_SIZE];
     ssize_t bytes_read;
-        
-    // Read from message queue and execute user program. 
+
+    // Read from message queue and execute user program.
     while(1) {
         bytes_read = mq_receive(ipc_mq, buffer, IPC_MESSAGE_MAX_SIZE, NULL);
         if(bytes_read >= 0) {

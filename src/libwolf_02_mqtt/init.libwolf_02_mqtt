@@ -17,6 +17,8 @@ tar xvf "${ARCHIVE}"
 
 cd "${BUILD_FOLDER}"
 
+patch -p1 < ../mqtt-sub-verbose.patch
+
 ./autogen.sh
 
 ./configure CC=arm-openwrt-linux-gcc \

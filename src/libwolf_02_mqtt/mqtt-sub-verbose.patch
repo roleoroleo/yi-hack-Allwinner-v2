@@ -1,0 +1,53 @@
+--- a/examples/mqttexample.c
++++ b/examples/mqttexample.c
+@@ -260,6 +260,7 @@
+             DEFAULT_MAX_PKT_SZ);
+ #endif
+     PRINTF("-T          Test mode");
++    PRINTF("-v          Print the topic before the payload (mqtt-sub)");
+     PRINTF("-x          Skip subscribe (for testing session persistence)");
+     PRINTF("-R <file>   Ready file (touched when subscribed, for test sync)");
+     PRINTF("-f <file>   Use file contents for publish");
+@@ -315,7 +316,7 @@
+         #define MQTT_V5_ARGS ""
+     #endif
+ 
+-    while ((rc = mygetopt(argc, argv, "?h:p:q:sk:i:lu:w:m:n:C:Tf:rtdxR:" \
++    while ((rc = mygetopt(argc, argv, "?h:p:q:sk:i:lu:w:m:n:C:Tf:rtdxvR:" \
+             MQTT_TLS_ARGS MQTT_V5_ARGS)) != -1) {
+         switch ((char)rc) {
+         case '?' :
+@@ -380,6 +381,10 @@
+             mqttCtx->test_mode = 1;
+             break;
+ 
++        case 'v':
++            mqttCtx->verbose = 1;
++            break;
++
+         case 'f':
+             mqttCtx->pub_file = myoptarg;
+             break;
+--- a/examples/mqttexample.h
++++ b/examples/mqttexample.h
+@@ -188,6 +188,7 @@
+     byte    clean_session;
+     byte    test_mode;
+     byte    debug_on:1; /* enable debug messages in example */
++    byte    verbose:1;  /* mqtt-sub: print "topic payload" */
+ #ifdef WOLFMQTT_V5
+     byte    subId_not_avail; /* Server property */
+     byte    enable_eauth; /* Enhanced authentication */
+--- a/examples/pub-sub/mqtt-sub.c
++++ b/examples/pub-sub/mqtt-sub.c
+@@ -81,6 +81,10 @@
+             PRINTF("MQTT Message: Topic %s, Qos %d, Len %u",
+                 buf, msg->qos, msg->total_len);
+         }
++        else if (mqttCtx->verbose) {
++            /* "topic payload" on one line, as mosquitto_sub -v */
++            printf("%.*s ", (int)msg->topic_name_len, msg->topic_name);
++        }
+     }
+ 
+     /* Print message payload */

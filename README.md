@@ -71,7 +71,7 @@ Check the wiki: https://github.com/roleoroleo/yi-hack-Allwinner-v2/wiki/Manual-f
 
 
 ### Optional Utilities 
-Several [optional utilities](https://github.com/roleoroleo/yi-hack-utils) are avaiable, some supporting experimental features like text-to-speech.
+Several [optional utilities](https://github.com/roleoroleo/yi-hack-utils) are available, some supporting experimental features like text-to-speech.
 
 
 ## Contributing and Bug Reports

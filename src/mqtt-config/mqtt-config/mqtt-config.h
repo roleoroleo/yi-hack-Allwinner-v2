@@ -2,8 +2,8 @@
  * @file mqtt-config.h
  * @brief mqtt-config: settings and PTZ commands from MQTT.
  *
- * Settings: section "mqtt" of system.json; changes saved with avd_conf.sh
- * (avd_settings.h).
+ * Settings: etc/mqttv4.conf; the commands change the .conf files of etc or run
+ * ipc_cmd (validate.c).
  */
 #include <signal.h>
 #include <stdlib.h>
@@ -19,7 +19,7 @@
 
 #define MQTT_CONF_FILE    "/tmp/sd/yi-hack/etc/mqttv4.conf"
 #define CONF_FILE_PATH    "/tmp/sd/yi-hack/etc"
-#define CONF2MQTT_SCRIPT  "/tmp/sd/yi-hack/script/conf2mqtt.sh"  /**< publishes the settings of a page */
+#define CONF2MQTT_SCRIPT  "/tmp/sd/yi-hack/script/conf2mqtt.sh"  /**< publishes the settings of a file */
 #define CA_CERT           "/tmp/sd/yi-hack/etc/mqtt/ca.crt"       /**< CA certificate of the broker (TLS) */
 #define CLIENT_CERT       "/tmp/sd/yi-hack/etc/mqtt/client.crt"   /**< client certificate (mutual TLS, optional) */
 #define CLIENT_KEY        "/tmp/sd/yi-hack/etc/mqtt/client.key"   /**< key of the client certificate */
@@ -28,7 +28,7 @@ typedef struct
 {
     char       *user;               /**< user name; NULL or empty: no authentication */
     char       *password;           /**< password */
-    char        host[128];          /**< broker address (key ip) */
+    char        host[128];          /**< broker address (MQTT_IP) */
     char        bind_address[128];  /**< local address (0.0.0.0) */
     int         port;               /**< broker port */
     int         tls;                /**< 1: TLS (wolfMQTT only) */
@@ -52,10 +52,10 @@ typedef struct
  */
 void handle_signal(int s);
 /**
- * @brief Takes one setting of the section "mqtt" (handler of avd_settings_read()).
- * @param key ip, port, user, password, client_id, prefix, tls, keepalive or qos
- *            (others ignored)
- * @param value the value as text (booleans as yes/no)
+ * @brief Takes one setting of mqttv4.conf (handler of config_parse()).
+ * @param key MQTT_IP, MQTT_PORT, MQTT_USER, MQTT_PASSWORD, MQTT_CLIENT_ID,
+ *            MQTT_PREFIX, MQTT_TLS, MQTT_KEEPALIVE or MQTT_QOS (others ignored)
+ * @param value the value as text (MQTT_TLS: 0 or 1)
  */
 void handle_config(const char *key, const char *value);
 /**
@@ -65,9 +65,9 @@ void handle_config(const char *key, const char *value);
  */
 int mqtt_free_conf(mqtt_conf_t *conf);
 /**
- * @brief Sets the defaults and reads the section "mqtt" of system.json.
+ * @brief Sets the defaults and reads mqttv4.conf.
  * @param conf the settings
- * @return 0 on success, -1 if system.json can't be read
+ * @return 0 on success, -1 if mqttv4.conf can't be read
  */
 int mqtt_init_conf(mqtt_conf_t *conf);
 void mqtt_check_connection();

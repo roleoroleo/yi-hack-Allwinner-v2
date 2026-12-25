@@ -1,9 +1,6 @@
 /**
  * @file config.h
  * @brief Reader of KEY=VALUE configuration files.
- *
- * mqtt-config takes only the sizes from here: its settings come from
- * system.json (avd_settings.h).
  */
 #include <stdio.h>
 #include <string.h>
@@ -13,7 +10,7 @@
 #include <ctype.h>
 
 #define MAX_LINE_LENGTH     512     /**< longest line, and size of the topic buffers */
-#define MAX_KEY_LENGTH      128     /**< longest page or key of a command topic */
+#define MAX_KEY_LENGTH      128     /**< longest file or key of a command topic */
 #define MAX_VALUE_LENGTH    128     /**< longest payload of a command, with the NUL */
 
 /**

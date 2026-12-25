@@ -2,28 +2,11 @@
 
 validateTLFile()
 {
-    if [ "${#1}" != "23" ]; then
-        FILE="none"
-    fi
-
-    if [ "${1:4:1}" != "-" ] ; then
-        FILE="none"
-    fi
-    if [ "${1:7:1}" != "-" ] ; then
-        FILE="none"
-    fi
-    if [ "${1:10:1}" != "_" ] ; then
-        FILE="none"
-    fi
-    if [ "${1:13:1}" != "-" ] ; then
-        FILE="none"
-    fi
-    if [ "${1:16:1}" != "-" ] ; then
-        FILE="none"
-    fi
-    if [ "${1:19:4}" != ".avi" ] ; then
-        FILE="none"
-    fi
+    # AAAA-MM-GG_hh-mm-ss.avi
+    case "$1" in
+        [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9]-[0-9][0-9]-[0-9][0-9].avi) ;;
+        *) FILE="none" ;;
+    esac
 }
 
 fbasename()
@@ -70,9 +53,11 @@ if [ "$ACTION" == "list" ]; then
     printf "\"%s\":\"%s\",\\n" "error" "false"
     printf "\"records\":[\n"
 
-    COUNT=`ls -r /tmp/sd/record/timelapse | grep .avi -c`
+    # only the names AAAA-MM-GG_hh-mm-ss.avi: COUNT is used for the last comma
+    LIST=`ls -r /tmp/sd/record/timelapse | grep -E '^[0-9]{4}(-[0-9]{2}){2}_[0-9]{2}(-[0-9]{2}){2}\.avi$'`
+    COUNT=`echo "$LIST" | grep -c avi`
     IDX=1
-    for f in `ls -r /tmp/sd/record/timelapse | grep .avi`; do
+    for f in $LIST; do
         if [ ${#f} == 23 ]; then
             printf "{\n"
             printf "\"%s\":\"%s\",\n" "date" "Date: ${f:0:10}"

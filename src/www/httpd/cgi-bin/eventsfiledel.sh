@@ -2,29 +2,13 @@
 
 validateRecFile()
 {
-    if [ "${#1}" != "27" ] && [ "${#1}" != "29" ]; then
-        FILE="none"
-    fi
-
-    if [ "Y${1:4:1}" != "YY" ] ; then
-        FILE="none"
-    fi
-    if [ "M${1:7:1}" != "MM" ] ; then
-        FILE="none"
-    fi
-    if [ "D${1:10:1}" != "DD" ] ; then
-        FILE="none"
-    fi
-    if [ "H${1:13:1}" != "HH" ] ; then
-        FILE="none"
-    fi
-
-    if [ "M${1:17:1}" != "MM" ] && [ "M${1:19:1}" != "MM" ] ; then
-        FILE="none"
-    fi
-    if [ "S${1:20:1}" != "SS" ] && [ "S${1:22:1}" != "SS" ] ; then
-        FILE="none"
-    fi
+    # AAAAYMMMGGDHHH/mmMssSdd.mp4, with or without the 2 letters of the event
+    D="[0-9][0-9][0-9][0-9]Y[0-9][0-9]M[0-9][0-9]D[0-9][0-9]H"
+    F="[0-9][0-9]M[0-9][0-9]S[0-9][0-9].mp4"
+    case "$1" in
+        $D/$F|$D/[A-Za-z0-9][A-Za-z0-9]$F) ;;
+        *) FILE="none" ;;
+    esac
 }
 
 fbasename()

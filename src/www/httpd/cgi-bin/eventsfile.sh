@@ -14,21 +14,11 @@ get_config()
 
 validateRecDir()
 {
-    if [ "${#1}" != "14" ]; then
-        DIR="none"
-    fi
-    if [ "Y${1:4:1}" != "YY" ] ; then
-        DIR="none"
-    fi
-    if [ "M${1:7:1}" != "MM" ] ; then
-        DIR="none"
-    fi
-    if [ "D${1:10:1}" != "DD" ] ; then
-        DIR="none"
-    fi
-    if [ "H${1:13:1}" != "HH" ] ; then
-        DIR="none"
-    fi
+    # an hour folder of record (AAAAYMMMGGDHHH), nothing else ("../x" included)
+    case "$1" in
+        [0-9][0-9][0-9][0-9]Y[0-9][0-9]M[0-9][0-9]D[0-9][0-9]H) ;;
+        *) DIR="none" ;;
+    esac
 }
 
 fbasename()
@@ -82,9 +72,10 @@ printf "\"%s\":\"%s\",\\n" "error" "false"
 printf "\"date\":\"${DIRL:0:4}-${DIRL:5:2}-${DIRL:8:2}\",\n"
 printf "\"records\":[\n"
 
-COUNT=`ls -r /tmp/sd/record/$DIR | grep mp4 -c`
+LIST=`ls -r /tmp/sd/record/$DIR | grep -E '^([A-Za-z0-9]{2})?[0-9]{2}M[0-9]{2}S[0-9]{2}\.mp4$'`
+COUNT=`echo "$LIST" | grep -c mp4`
 IDX=1
-for f in `ls -r /tmp/sd/record/$DIR | grep mp4`; do
+for f in $LIST; do
     if [ ${#f} = 12 ] || [ ${#f} = 14 ]; then
         base_name=$(fbasename "$f")
         if [ -f /tmp/sd/record/$DIR/$base_name.jpg ] && [ -s /tmp/sd/record/$DIR/$base_name.jpg ]; then

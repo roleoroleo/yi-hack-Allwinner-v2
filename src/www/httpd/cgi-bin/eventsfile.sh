@@ -15,19 +15,19 @@ get_config()
 validateRecDir()
 {
     if [ "${#1}" != "14" ]; then
-        DIR = "none"
+        DIR="none"
     fi
     if [ "Y${1:4:1}" != "YY" ] ; then
-        DIR = "none"
+        DIR="none"
     fi
     if [ "M${1:7:1}" != "MM" ] ; then
-        DIR = "none"
+        DIR="none"
     fi
     if [ "D${1:10:1}" != "DD" ] ; then
-        DIR = "none"
+        DIR="none"
     fi
     if [ "H${1:13:1}" != "HH" ] ; then
-        DIR = "none"
+        DIR="none"
     fi
 }
 
@@ -51,13 +51,13 @@ DIR="none"
 CONF="$(echo $QUERY_STRING | cut -d'=' -f1)"
 VAL="$(echo $QUERY_STRING | cut -d'=' -f2)"
 
-if [ "$CONF" == "dirname" ]; then
+if [ "$CONF" = "dirname" ]; then
      DIR=$VAL
 fi
 
 validateRecDir $DIR
 
-if [ "$DIR" == "none" ] ; then
+if [ "$DIR" = "none" ] ; then
     printf "Content-type: application/json\r\n\r\n"
     printf "{\n"
     printf "\"%s\":\"%s\"\\n" "error" "true"
@@ -85,7 +85,7 @@ printf "\"records\":[\n"
 COUNT=`ls -r /tmp/sd/record/$DIR | grep mp4 -c`
 IDX=1
 for f in `ls -r /tmp/sd/record/$DIR | grep mp4`; do
-    if [ ${#f} == 12 ] || [ ${#f} == 14 ]; then
+    if [ ${#f} = 12 ] || [ ${#f} = 14 ]; then
         base_name=$(fbasename "$f")
         if [ -f /tmp/sd/record/$DIR/$base_name.jpg ] && [ -s /tmp/sd/record/$DIR/$base_name.jpg ]; then
             thumbbasename="$base_name.jpg"
@@ -93,14 +93,14 @@ for f in `ls -r /tmp/sd/record/$DIR | grep mp4`; do
             thumbbasename=""
         fi
         printf "{\n"
-        if [ ${#f} == 14 ]; then
+        if [ ${#f} = 14 ]; then
             printf "\"%s\":\"%s\",\n" "time" "Time: ${DIRL:11:2}:${f:2:2}"
         else
             printf "\"%s\":\"%s\",\n" "time" "Time: ${DIRL:11:2}:${f:0:2}"
         fi
         printf "\"%s\":\"%s\",\n" "filename" "$f"
         printf "\"%s\":\"%s\"\n" "thumbfilename" "$thumbbasename"
-        if [ "$IDX" == "$COUNT" ]; then
+        if [ "$IDX" = "$COUNT" ]; then
             printf "}\n"
         else
             printf "},\n"

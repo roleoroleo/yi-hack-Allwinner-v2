@@ -53,8 +53,9 @@ checkFiles ()
 	#
 	# Search for new files.
 	if [ -f "/usr/bin/sort" ] || [ -f "/tmp/sd/yi-hack/usr/bin/sort" ]; then
-		# Default: Optimized for busybox
-		L_FILE_LIST="$(find "${FOLDER_TO_WATCH}" -mindepth ${FOLDER_MINDEPTH} -type f \( -name "${FILE_WATCH_PATTERN}" \) | sort -k 1 -n)"
+		# Oldest first: sorted by date and time, without the 2 letters of the event
+		# type (MD, PD, ...) at the beginning of the file name
+		L_FILE_LIST="$(find "${FOLDER_TO_WATCH}" -mindepth ${FOLDER_MINDEPTH} -type f \( -name "${FILE_WATCH_PATTERN}" \) | sed 's#^\(.*/\)[A-Z]*\([^/]*\)$#\1\2 &#' | sort | sed 's/^[^ ]* //')"
 	else
 		# Alternative: Unsorted output
 		L_FILE_LIST="$(find "${FOLDER_TO_WATCH}" -mindepth ${FOLDER_MINDEPTH} -type f \( -name "${FILE_WATCH_PATTERN}" \))"

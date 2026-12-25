@@ -440,6 +440,7 @@ int main(int argc, char **argv)
     char *endptr;
     int c, ret;
     char pid_file[1024];
+    struct sigaction sa;
     int foreground;
 
     ssize_t bytes_read;
@@ -520,8 +521,11 @@ int main(int argc, char **argv)
     }
 
     // Set signal handler
-    signal(SIGTERM, signal_handler);
-    signal(SIGINT, signal_handler);
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = signal_handler;
+    sigemptyset(&sa.sa_mask);
+    sigaction(SIGTERM, &sa, NULL);
+    sigaction(SIGINT, &sa, NULL);
 
     if (foreground == 0) {
         ret = daemonize(0);
@@ -577,7 +581,7 @@ int main(int argc, char **argv)
             parse_message(buffer, bytes_read);
         }
 
-        usleep(500 * 1000);
+        if (exit_main != 1) usleep(500 * 1000);
     }
 
     ipc_stop();

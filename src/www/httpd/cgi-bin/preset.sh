@@ -10,7 +10,7 @@ return_error() {
     printf "Content-type: application/json\r\n\r\n"
     printf "{\n"
     printf "\"%s\":\"%s\",\\n" "error" "true"
-    printf "\"%s\":\"%s\"\\n" "message" "$@"
+    printf "\"%s\":\"%s\"\\n" "message" "$*"
     printf "}"
 }
 
@@ -42,12 +42,13 @@ do
             fi
         fi
     elif [ "$CONF" == "name" ] ; then
-        if $(validateString $VAL); then
-            NAME="$VAL"
-        else
-            return_error "Wrong arguments"
-            exit
-        fi
+        # letters, digits, _ and - only: the name is used by ptz_presets.sh
+        case "$VAL" in
+            *[!A-Za-z0-9_-]*)
+                return_error "Wrong arguments"
+                exit ;;
+        esac
+        NAME="$VAL"
     fi
 done
 
@@ -61,7 +62,7 @@ if [ "$NUM" != "-1" ]; then
 else
     NUM=""
 fi
-if [ ! -z $NAME ]; then
+if [ ! -z "$NAME" ]; then
     NAME="-m $NAME"
 else
     NAME=""
@@ -75,5 +76,5 @@ if [ "$RES" == "" ]; then
     printf "\"%s\":\"%s\"\\n" "error" "false"
     printf "}"
 else
-    return_error $RES
+    return_error "$(echo $RES | tr -d '"\\')"
 fi

@@ -23,7 +23,7 @@ IS_DB="0"
 PARAM="$(echo $QUERY_STRING | cut -d'&' -f1 | cut -d'=' -f1)"
 VALUE="$(echo $QUERY_STRING | cut -d'&' -f1 | cut -d'=' -f2)"
 
-if [ "$PARAM" == "vol" ] ; then
+if [ "$PARAM" = "vol" ] ; then
     VOL="$VALUE"
 
     if ! $(validateNumber $VOL); then
@@ -36,7 +36,7 @@ if [ "$PARAM" == "vol" ] ; then
     IS_DB=0
 fi
 
-if [ "$PARAM" == "voldb" ] ; then
+if [ "$PARAM" = "voldb" ] ; then
     VOLDB="$VALUE"
 
     if ! $(validateNumber $VOLDB); then
@@ -78,12 +78,12 @@ if [ $? -eq 0 ]; then
 
     # Check if it's a wave file
     RIFF=$(dd if=$TMP_FILE bs=1 count=4)
-    if [ "$RIFF" == "RIFF" ]; then
+    if [ "$RIFF" = "RIFF" ]; then
         dd if=$TMP_FILE of=$TMP_FILE.tmp bs=1 skip=4
         mv $TMP_FILE.tmp $TMP_FILE
     fi
 
-    if [ "$IS_DB" == "1" ]; then
+    if [ "$IS_DB" = "1" ]; then
         (speaker on > /dev/null; cat $TMP_FILE | pcmvol -G $VOLDB > /tmp/audio_in_fifo; sleep 1; speaker off > /dev/null; rm $TMP_FILE) &
     else
         (speaker on > /dev/null; cat $TMP_FILE | pcmvol -g $VOL > /tmp/audio_in_fifo; sleep 1; speaker off > /dev/null; rm $TMP_FILE) &
@@ -97,7 +97,7 @@ else
     # If not, create temp file in /tmp, wait for completion and remove the file
     # But limit the size to 512000 bytes = 16 seconds
     if [ -z "$CONTENT_LENGTH" ]; then
-        CONTENT_LENGTH = 0
+        CONTENT_LENGTH=0
     fi
     if [ "$CONTENT_LENGTH" -le "512000" ]; then
         TMP_FILE="/tmp/speaker.pcm"
@@ -122,7 +122,7 @@ else
 
         speaker on > /dev/null
 
-        if [ "$IS_DB" == "1" ]; then
+        if [ "$IS_DB" = "1" ]; then
             cat $TMP_FILE | pcmvol -G $VOLDB > /tmp/audio_in_fifo
         else
             cat $TMP_FILE | pcmvol -g $VOL > /tmp/audio_in_fifo

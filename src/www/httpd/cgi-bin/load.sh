@@ -21,7 +21,11 @@ rm -rf $TMPDIR
 
 mkdir -p $TMPDIR
 
-if [ $CONTENT_LENGTH -gt 10000 ]; then
+if [ "${CONTENT_LENGTH:-0}" -gt 10000 ]; then
+    cat > /dev/null
+    rm -rf $TMPDIR
+    printf "Content-type: text/html\r\n\r\n"
+    printf "Upload failed: the file is too big\r\n"
     exit
 fi
 

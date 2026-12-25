@@ -11,9 +11,9 @@ if [ ! -f "$CFG_FILE" ]; then
     exit 1
 fi
 
-TMP=$(cat $CFG_FILE | grep wifi_ssid=)
+TMP=$(grep -m 1 '^wifi_ssid=' $CFG_FILE)
 SSID=$(echo "${TMP:10}" | tr -d '\r')
-TMP=$(cat $CFG_FILE | grep wifi_psk=)
+TMP=$(grep -m 1 '^wifi_psk=' $CFG_FILE)
 KEY=$(echo "${TMP:9}" | tr -d '\r')
 
 if [ -z "$SSID" ]; then
@@ -21,8 +21,8 @@ if [ -z "$SSID" ]; then
     print_help
     exit 1
 fi
-if [ ${#SSID} -gt 63 ]; then
-    echo "error: ssid is too long"
+if [ ${#SSID} -gt 32 ]; then
+    echo "error: ssid is too long (max 32 bytes)"
     print_help
     exit 1
 fi
@@ -32,19 +32,23 @@ if [ -z "$KEY" ]; then
     print_help
     exit 1
 fi
-if [ ${#KEY} -gt 63 ]; then
-    echo "error: key is too long"
+# (${#...} counts the bytes on the camera: no locale)
+# WPA passphrase: with another length wpa_supplicant refuses the configuration
+if [ ${#KEY} -lt 8 ] || [ ${#KEY} -gt 63 ]; then
+    echo "error: the password must have 8 to 63 characters"
     print_help
     exit 1
 fi
+case "$KEY" in
+    *[[:cntrl:]]*)
+        echo "error: the password contains control characters"
+        print_help
+        exit 1 ;;
+esac
 
 CURRENT_SSID=$(dd bs=1 skip=28 count=64 if=/dev/mtdblock7 2>/dev/null)
 CURRENT_KEY=$(dd bs=1 skip=92 count=64 if=/dev/mtdblock7 2>/dev/null)
 CONNECTED_BIT=$(hexdump -s 24 -n 4 -v /dev/mtdblock7 | awk 'FNR <=1' | awk '{print $3$2}')
-
-echo $SSID ${#SSID} - $CURRENT_SSID ${#CURRENT_SSID}
-echo $KEY ${#KEY} - $CURRENT_KEY ${#CURRENT_KEY}
-echo $CONNECTED_BIT
 
 if [ "$SSID" == "$CURRENT_SSID" ] && [ "$KEY" == "$CURRENT_KEY" ] && [ "$CONNECTED_BIT" == "00000000" ]; then
     echo "ssid and key already configured"

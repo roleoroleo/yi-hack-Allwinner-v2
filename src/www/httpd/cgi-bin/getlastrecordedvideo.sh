@@ -93,23 +93,26 @@ for f in `ls -Ar /tmp/sd/record | grep H`; do
 done
 # In $DIRNAME we now has the last modified directory.
 
-COUNT=`ls -Ar /tmp/sd/record/$DIRNAME | grep .mp4 -c`
+# names: 2 letters of the event (MD, PD...; none in older files) and
+# mmMssSdd.mp4; newest first, sorted by the time, not by the letters
+FILES=$(ls /tmp/sd/record/$DIRNAME | awk '{ k = $0; sub(/^[A-Z][A-Z]/, "", k) }
+    k ~ /^[0-9][0-9]M[0-9][0-9]S[0-9][0-9]\.mp4$/ { print k " " $0 }' | sort -r | cut -d ' ' -f 2)
+COUNT=$(echo "$FILES" | grep -c mp4)
 IDX=1
-for f in `ls -Ar /tmp/sd/record/$DIRNAME | grep .mp4`; do
-    if [ ${#f} == 12 ]; then
-        VIDNAME="$f"
-        if [ "$IDX" -ge "$OLDNESS" ]; then
-            break;
-        elif [ "$IDX" == "$COUNT" ]; then
-            break;
-        fi
-        IDX=$(($IDX+1))
+for f in $FILES; do
+    VIDNAME="$f"
+    if [ "$IDX" -ge "$OLDNESS" ]; then
+        break;
+    elif [ "$IDX" == "$COUNT" ]; then
+        break;
     fi
+    IDX=$(($IDX+1))
 done
 
 if [ "$TYPE" == "2" ]; then
     LOCAL_IP=$(iface_ip "$(active_interface)")
-    source /tmp/sd/yi-hack/etc/system.conf
+    # read, not sourced: the values may contain spaces
+    HTTPD_PORT=$(grep -w "^HTTPD_PORT" $YI_HACK_PREFIX/etc/system.conf | cut -d "=" -f2-)
 
     printf "Content-type: text/plain\r\n\r\n"
     echo "http://$LOCAL_IP:$HTTPD_PORT/record/$DIRNAME/$VIDNAME"

@@ -37,6 +37,7 @@ do
 done
 
 if ! $(validateLang $LANG); then
+    printf "Content-type: application/json\r\n\r\n"
     printf "{\n"
     printf "\"%s\":\"%s\",\\n" "error" "true"
     printf "\"%s\":\"%s\"\\n" "description" "Invalid language"
@@ -44,6 +45,7 @@ if ! $(validateLang $LANG); then
     exit
 fi
 if ! $(validateNumber $VOL); then
+    printf "Content-type: application/json\r\n\r\n"
     printf "{\n"
     printf "\"%s\":\"%s\",\\n" "error" "true"
     printf "\"%s\":\"%s\"\\n" "description" "Invalid volume"
@@ -51,6 +53,7 @@ if ! $(validateNumber $VOL); then
     exit
 fi
 if ! $(validateNumber $VOLDB); then
+    printf "Content-type: application/json\r\n\r\n"
     printf "{\n"
     printf "\"%s\":\"%s\",\\n" "error" "true"
     printf "\"%s\":\"%s\"\\n" "description" "Invalid volume (dB)"
@@ -59,6 +62,8 @@ if ! $(validateNumber $VOLDB); then
 fi
 
 read -r POST_DATA
+# the text for the JSON of the reply
+JSON_TEXT="$(echo "$POST_DATA" | tr -d '\000-\037' | sed 's/\\/\\\\/g;s/"/\\"/g')"
 
 printf "Content-type: application/json\r\n\r\n"
 
@@ -78,7 +83,7 @@ if [ -f /tmp/sd/yi-hack/bin/nanotts ] && [ -e /tmp/audio_in_fifo ]; then
 
         printf "{\n"
         printf "\"%s\":\"%s\",\\n" "error" "false"
-        printf "\"%s\":\"%s\"\\n" "description" "$POST_DATA"
+        printf "\"%s\":\"%s\"\\n" "description" "$JSON_TEXT"
         printf "}"
     else
         printf "{\n"

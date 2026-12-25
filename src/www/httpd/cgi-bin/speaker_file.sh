@@ -32,6 +32,7 @@ do
 done
 
 if ! $(validateNumber $VOLDB); then
+    printf "Content-type: application/json\r\n\r\n"
     printf "{\n"
     printf "\"%s\":\"%s\",\\n" "error" "true"
     printf "\"%s\":\"%s\"\\n" "description" "Invalid volume"
@@ -40,14 +41,20 @@ if ! $(validateNumber $VOLDB); then
 fi
 
 read -r POST_DATA
+# the text for the JSON of the reply
+JSON_TEXT="$(echo "$POST_DATA" | tr -d '\000-\037' | sed 's/\\/\\\\/g;s/"/\\"/g')"
+# only a file of FILE_PATH
+case "$POST_DATA" in
+    */*) POST_DATA="" ;;
+esac
 
 printf "Content-type: application/json\r\n\r\n"
 
-if [ -f /tmp/sd/audio/$POST_DATA ] && [ -e /tmp/audio_in_fifo ]; then
+if [ -f "$FILE_PATH$POST_DATA" ] && [ -e /tmp/audio_in_fifo ]; then
     TMP_FILE="/tmp/sd/speak.pcm"
     if [ ! -f $TMP_FILE ]; then
         speaker on > /dev/null
-        cat $FILE_PATH$POST_DATA > $TMP_FILE
+        cat "$FILE_PATH$POST_DATA" > $TMP_FILE
         cat $TMP_FILE | pcmvol -G $VOLDB > /tmp/audio_in_fifo
         sleep 1
         speaker off > /dev/null
@@ -55,7 +62,7 @@ if [ -f /tmp/sd/audio/$POST_DATA ] && [ -e /tmp/audio_in_fifo ]; then
 
         printf "{\n"
         printf "\"%s\":\"%s\",\\n" "error" "false"
-        printf "\"%s\":\"%s\"\\n" "description" "$POST_DATA"
+        printf "\"%s\":\"%s\"\\n" "description" "$JSON_TEXT"
         printf "}"
     else
         printf "{\n"
@@ -64,14 +71,14 @@ if [ -f /tmp/sd/audio/$POST_DATA ] && [ -e /tmp/audio_in_fifo ]; then
         printf "}"
     fi
 else
-    if [ ! -f $FILE_PATH$POST_DATA ]; then
+    if [ ! -f "$FILE_PATH$POST_DATA" ]; then
         printf "{\n"
-        printf "\"%s\":\"%s\"\\n" "error" "true"
+        printf "\"%s\":\"%s\",\\n" "error" "true"
         printf "\"%s\":\"%s\"\\n" "description" "File not found"
         printf "}"
     elif [ ! -e /tmp/audio_in_fifo ]; then
         printf "{\n"
-        printf "\"%s\":\"%s\"\\n" "error" "true"
+        printf "\"%s\":\"%s\",\\n" "error" "true"
         printf "\"%s\":\"%s\"\\n" "description" "Audio input disabled"
         printf "}"
     fi

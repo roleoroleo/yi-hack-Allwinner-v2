@@ -27,6 +27,7 @@ if [ "$PARAM" = "vol" ] ; then
     VOL="$VALUE"
 
     if ! $(validateNumber $VOL); then
+        printf "Content-type: application/json\r\n\r\n"
         printf "{\n"
         printf "\"%s\":\"%s\",\\n" "error" "true"
         printf "\"%s\":\"%s\"\\n" "description" "Invalid volume"
@@ -40,6 +41,7 @@ if [ "$PARAM" = "voldb" ] ; then
     VOLDB="$VALUE"
 
     if ! $(validateNumber $VOLDB); then
+        printf "Content-type: application/json\r\n\r\n"
         printf "{\n"
         printf "\"%s\":\"%s\",\\n" "error" "true"
         printf "\"%s\":\"%s\"\\n" "description" "Invalid volume (dB)"

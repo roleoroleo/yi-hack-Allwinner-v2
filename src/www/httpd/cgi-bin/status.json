@@ -78,7 +78,7 @@ printf "\"%s\":\"%s\",\n" "local_ip"        "$LOCAL_IP"
 printf "\"%s\":\"%s\",\n" "netmask"         "$NETMASK"
 printf "\"%s\":\"%s\",\n" "gateway"         "$GATEWAY"
 printf "\"%s\":\"%s\",\n" "mac_addr"        "$MAC_ADDR"
-printf "\"%s\":\"%s\",\n" "wlan_essid"      "$WLAN_ESSID"
+printf "\"%s\":\"%s\",\n" "wlan_essid"      "$(echo "$WLAN_ESSID" | sed 's/\\/\\\\/g;s/"/\\"/g')"
 printf "\"%s\":\"%s\",\n" "wlan_strength"   "$WLAN_STRENGTH"
 printf "\"%s\":\"%s\"\n"  "force_night"     "$FORCE_NIGHT"
 

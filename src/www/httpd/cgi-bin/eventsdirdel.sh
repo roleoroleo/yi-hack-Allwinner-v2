@@ -2,21 +2,11 @@
 
 validateRecDir()
 {
-    if [ "${#1}" != "14" ]; then
-        DIR="none"
-    fi
-    if [ "Y${1:4:1}" != "YY" ] ; then
-        DIR="none"
-    fi
-    if [ "M${1:7:1}" != "MM" ] ; then
-        DIR="none"
-    fi
-    if [ "D${1:10:1}" != "DD" ] ; then
-        DIR="none"
-    fi
-    if [ "H${1:13:1}" != "HH" ] ; then
-        DIR="none"
-    fi
+    # an hour folder of record (AAAAYMMMGGDHHH), nothing else ("../x" included)
+    case "$1" in
+        [0-9][0-9][0-9][0-9]Y[0-9][0-9]M[0-9][0-9]D[0-9][0-9]H) ;;
+        *) DIR="none" ;;
+    esac
 }
 
 YI_HACK_PREFIX="/tmp/sd/yi-hack"
@@ -36,12 +26,14 @@ DIR="none"
 CONF="$(echo $QUERY_STRING | cut -d'=' -f1)"
 VAL="$(echo $QUERY_STRING | cut -d'=' -f2)"
 
-if [ "$CONF" = "dir" ] ; then
+if [ "$CONF" == "dir" ] ; then
     DIR="$VAL"
 fi
 
-if [ "$DIR" = "all" ]; then
-    DIR="*"
+if [ "$DIR" == "all" ]; then
+    # all the hour folders, not tmp.mp4.tmp and tmp.jpg.tmp (the file record is
+    # writing would be lost) nor the timelapse folder
+    DIR="[0-9][0-9][0-9][0-9]Y[0-9][0-9]M[0-9][0-9]D[0-9][0-9]H"
 else
     validateRecDir $DIR
 fi

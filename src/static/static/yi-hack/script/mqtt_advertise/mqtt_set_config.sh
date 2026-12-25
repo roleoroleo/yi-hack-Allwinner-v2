@@ -81,7 +81,8 @@ $YI_HACK_PREFIX/bin/mqtt-sub -T -v -h $HOST ${MQTT_USER:+-u "$MQTT_USER" -w "$MQ
     CONF_UPPER=$(echo $SUBSCRIBED | awk '{print $1}' | awk -F / '{ print $(NF-1)}')
     CONF=$(echo $CONF_UPPER | awk '{ print tolower($0) }')
     VAL=$(echo $SUBSCRIBED | awk '{print $2}')
-    [ -z "$VAL" ] && continue
+    case "$CONF_UPPER" in ""|*[!A-Z0-9_]*) continue ;; esac
+    case "$VAL" in ""|*[!A-Za-z0-9_.]*) continue ;; esac
     sed -i "s/^\(${CONF_UPPER}\s*=\s*\).*$/\1${VAL}/" $YI_HACK_PREFIX/$CONF_FILE
     IPC_OPT=""
     case "$CONF" in
@@ -120,6 +121,9 @@ $YI_HACK_PREFIX/bin/mqtt-sub -T -v -h $HOST ${MQTT_USER:+-u "$MQTT_USER" -w "$MQ
         sound_detection)
             IPC_OPT="-b"
         ;;
+        sound_sensitivity)
+            IPC_OPT="-n"
+        ;;
         led)
             IPC_OPT="-l"
         ;;
@@ -149,7 +153,7 @@ $YI_HACK_PREFIX/bin/mqtt-sub -T -v -h $HOST ${MQTT_USER:+-u "$MQTT_USER" -w "$MQ
         else
             sed -i "s/^\(FORCE_NIGHT\s*=\s*\).*$/\1no/" $YI_HACK_PREFIX/$CONF_FILE
         fi
-    elif [ "$IPC_OPT" != "none" ] ; then
+    elif [ "$IPC_OPT" != "none" ] && [ "$IPC_OPT" != "" ] ; then
         ipc_cmd $IPC_OPT $VAL &
     fi
 

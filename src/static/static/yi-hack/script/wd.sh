@@ -21,6 +21,9 @@ INTERVAL=10
 WIFI_FAILSAFE_COUNTER=0
 CPU_SAMPLED=no
 
+# Give the services time to start.
+sleep 30
+
 get_camera_config()
 {
     key=$1
@@ -208,14 +211,13 @@ check_rtsp_alt()
     fi
 }
 
+# h264grabber is not checked: go2rtc runs it only while a client is connected
 check_rtsp_go2rtc()
 {
     read_conf $YI_HACK_PREFIX/$CAMERA_CONF_FILE SWITCH_ON
     if [[ "$CONF_VAL" == "yes" ]] ; then
         #  echo "$(date +'%Y-%m-%d %H:%M:%S') - Checking RTSP process..." >> $LOG_FILE
         count_rtsp_sockets
-        CPU1=$PID_H264GRABBER
-        CPU2=$PID_GO2RTC
 
         if [ $LISTEN -eq 0 ]; then
             log "Restarting rtsp process"
@@ -223,7 +225,7 @@ check_rtsp_go2rtc()
             killall -q h264grabber
             sleep 1
             restart_rtsp
-        elif [ "$CPU1" == "" ] || [ "$CPU2" == "" ]; then
+        elif [ "$PID_GO2RTC" == "" ]; then
             log "No running processes, restarting..."
             killall -q go2rtc
             killall -q h264grabber

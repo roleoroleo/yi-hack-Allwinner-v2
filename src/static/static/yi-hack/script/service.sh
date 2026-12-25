@@ -237,6 +237,7 @@ start_rtsp()
                 h264grabber -p $RTSP_USE_SLOT -m $MODEL_SUFFIX $RTSP_G_STI -r both $H264GRABBER_AUDIO -f &
                 sleep 1
             fi
+    fi
             if [ "$SYSLOG" == "yes" ]; then
                 ( $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r both $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC 2>&1 | logger -t rtsp-server ) &
             else
@@ -244,10 +245,9 @@ start_rtsp()
             fi
         fi
 
-        WD_COUNT=$(ps | grep wd.sh | grep -v grep | grep -c ^)
-        if [ $WD_COUNT -eq 0 ]; then
-            (sleep 30; $YI_HACK_PREFIX/script/wd.sh >/dev/null) &
-        fi
+    WD_COUNT=$(ps | grep wd.sh | grep -v grep | grep -c ^)
+    if [ $WD_COUNT -eq 0 ]; then
+        $YI_HACK_PREFIX/script/wd.sh >/dev/null 2>&1 &
     fi
 }
 

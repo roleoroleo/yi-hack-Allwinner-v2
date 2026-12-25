@@ -34,7 +34,7 @@ SCRIPT_NAME="ftppush"
 LOGFILE="/tmp/${SCRIPT_NAME}.log"
 LOG_MAX_LINES="200"
 LAST_FILE_SENT_FILE="/tmp/last_file_sent"
-LAST_FILE_SENT="1970-01-01T00:00"
+LAST_FILE_SENT="1970-01-01T00:00:00"
 if [ -f ${LAST_FILE_SENT_FILE} ]; then
 	LAST_FILE_SENT=$(cat /tmp/last_file_sent)
 fi
@@ -65,15 +65,15 @@ checkFiles ()
 	#
 	echo "${L_FILE_LIST}" | while read file; do
 		if [ "${#file}" == "44" ]; then
-			FILE_DATE=${file:15:4}-${file:20:2}-${file:23:2}T${file:26:2}:${file:32:2}
+			FILE_DATE=${file:15:4}-${file:20:2}-${file:23:2}T${file:26:2}:${file:32:2}:${file:35:2}
 		else
-			FILE_DATE=${file:15:4}-${file:20:2}-${file:23:2}T${file:26:2}:${file:30:2}
+			FILE_DATE=${file:15:4}-${file:20:2}-${file:23:2}T${file:26:2}:${file:30:2}:${file:33:2}
 		fi
 		FILE_YEAR=${FILE_DATE:0:4}
-		FILE_REMPART=${FILE_DATE:5:2}${FILE_DATE:8:2}${FILE_DATE:11:2}${FILE_DATE:14:2}
+		FILE_REMPART=${FILE_DATE:5:2}${FILE_DATE:8:2}${FILE_DATE:11:2}${FILE_DATE:14:2}${FILE_DATE:17:2}
 		LAST_FILE_SENT=$(cat /tmp/last_file_sent)
 		LAST_FILE_SENT_YEAR=${LAST_FILE_SENT:0:4}
-		LAST_FILE_SENT_REMPART=${LAST_FILE_SENT:5:2}${LAST_FILE_SENT:8:2}${LAST_FILE_SENT:11:2}${LAST_FILE_SENT:14:2}
+		LAST_FILE_SENT_REMPART=${LAST_FILE_SENT:5:2}${LAST_FILE_SENT:8:2}${LAST_FILE_SENT:11:2}${LAST_FILE_SENT:14:2}${LAST_FILE_SENT:17:2}
 		if [ ${FILE_YEAR} -gt ${LAST_FILE_SENT_YEAR} ] || ( [ ${FILE_YEAR} -eq ${LAST_FILE_SENT_YEAR} ] && [ ${FILE_REMPART} -gt ${LAST_FILE_SENT_REMPART} ] ); then
 			if ( ! uploadToFtp -- "${file}" ); then
 				logAdd "[ERROR] checkFiles: uploadToFtp FAILED - [${file}]. Retrying in ${SLEEP_CYCLE_SECONDS} s."

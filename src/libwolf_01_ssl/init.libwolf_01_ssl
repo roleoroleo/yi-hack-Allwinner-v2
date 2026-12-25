@@ -25,6 +25,9 @@ cd "${BUILD_FOLDER}"
     RANLIB=arm-openwrt-linux-ranlib \
     --host=arm-openwrt-linux \
     --prefix=$CPWD/_install \
+    --enable-sni \
+    --enable-base64encode \
+    --with-max-rsa-bits=4096 \
     || exit 1
 
 cd $CPWD

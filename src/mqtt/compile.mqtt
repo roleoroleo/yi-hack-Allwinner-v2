@@ -20,7 +20,7 @@ make clean
 make -j $(nproc)
 
 mkdir -p ../_install/bin
-mkdir -p ../_install/etc
+mkdir -p ../_install/etc/mqtt
 
 cp ./mqttv4 ../_install/bin
 cp ./conf/mqttv4.conf ../_install/etc

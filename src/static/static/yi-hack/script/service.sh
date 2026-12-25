@@ -472,10 +472,10 @@ fi
 
 NAME=$1
 ACTION=$2
-if [ $# -eq 3 ]; then
+if [ $# -ge 3 ]; then
     PARAM1=$3
 fi
-if [ $# -eq 4 ]; then
+if [ $# -ge 4 ]; then
     PARAM2=$4
 fi
 
@@ -515,9 +515,9 @@ if [ "$ACTION" == "start" ] ; then
         fi
     elif [ "$NAME" == "all" ]; then
         start_rtsp
-        start_onvif
+        start_onvif null
         start_wsdd
-        start_ftpd
+        start_ftpd null
         if [ "$HV" == "11" ] || [ "$HV" == "12" ]; then
             mqttv4 -t local > /dev/null &
         else
@@ -552,7 +552,7 @@ elif [ "$ACTION" == "stop" ] ; then
         stop_rtsp
         stop_onvif
         stop_wsdd
-        stop_ftpd
+        stop_ftpd null
         killall mqtt-config
         killall mqttv4
         killall mp4record

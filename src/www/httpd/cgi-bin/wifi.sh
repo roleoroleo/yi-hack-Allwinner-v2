@@ -30,18 +30,12 @@ fi
 if [ $ACTION == "scan" ]; then
 
     printf "Content-type: application/json\r\n\r\n"
-    printf "{\"wifi\":[\n"
-
-    LIST=`iwlist wlan0 scan | grep "ESSID:" | sed 's/^[ \t]*ESSID://g' | grep -v -e '^$'`
-
-    IFS="\""
-    for l in $LIST; do
-        if [ ! -z $(echo $l | tr -d ' ') ]; then
-            printf "\"$l\", \n"
-        fi
-    done
-
-    printf "\"\"]}\n"
+    # iwlist writes the special bytes of the names as \xNN; jq writes the names
+    # as JSON strings (quotes, backslashes, ...). Hidden networks are skipped.
+    iwlist wlan0 scan | sed -n 's/^[ \t]*ESSID:"\(.*\)"[ \t]*$/\1/p' | \
+        sed 's/\\/\\\\/g; s/\\\\x\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g; s/\\x00//g; /^ *$/d' | \
+        while IFS= read -r l; do printf '%b\n' "$l"; done | \
+        jq -R -s -c '{wifi: (split("\n") | map(select(. != "")) + [""])}'
 
 elif [ $ACTION == "save" ]; then
 

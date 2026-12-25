@@ -466,7 +466,7 @@ if [[ $(get_config TIMELAPSE) == "yes" ]] ; then
         CRDT="0 * * * *"
     elif [ "$DT" == "120" ] || [ "$DT" == "180" ] || [ "$DT" == "240" ] || [ "$DT" == "360" ]; then
         DTF=$(($DT/60))
-        CRDT="* */$DTF * * *"
+        CRDT="0 */$DTF * * *"
     elif [ "$DT" == "1440" ]; then
         CRDT="0 0 * * *"
     elif [ "${DT:0:4}" == "1440" ]; then

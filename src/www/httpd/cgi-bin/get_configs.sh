@@ -25,6 +25,14 @@ fi
 printf "Content-type: application/json\r\n\r\n"
 
 CONF_TYPE="$(get_conf_type)"
+# name of a file of etc, not a path
+case "$CONF_TYPE" in
+    ""|*[!a-z0-9_]*)
+        printf "{\n"
+        printf "\"%s\":\"%s\"\\n" "error" "true"
+        printf "}"
+        exit ;;
+esac
 CONF_FILE=""
 
 if [ "$CONF_TYPE" == "mqtt" ] ; then

@@ -7,10 +7,6 @@ sedencode(){
   echo "$(sed 's/\\/\\\\/g;s/\"/\\\"/g;s/\&/\\\&/g;s/\//\\\//g;')"
 }
 
-removedoublequotes(){
-  echo "$(sed 's/^"//g;s/"$//g')"
-}
-
 validateDT()
 {
     for x in 1 2 3 4 5 6 10 15 20 30 60 120 180 240 360 1440; do
@@ -41,7 +37,7 @@ get_conf_type()
     CONF="$(echo $QUERY_STRING | cut -d'=' -f1)"
     VAL="$(echo $QUERY_STRING | cut -d'=' -f2)"
 
-    if [ $CONF == "conf" ] ; then
+    if [ "$CONF" == "conf" ] ; then
         echo $VAL
     fi
 }
@@ -57,6 +53,15 @@ if ! $(validateQueryString $QUERY_STRING); then
 fi
 
 CONF_TYPE="$(get_conf_type)"
+# name of a file of etc, not a path
+case "$CONF_TYPE" in
+    ""|*[!a-z0-9_]*)
+        printf "Content-type: application/json\r\n\r\n"
+        printf "{\n"
+        printf "\"%s\":\"%s\"\\n" "error" "true"
+        printf "}"
+        exit ;;
+esac
 CONF_FILE=""
 
 if [ "$CONF_TYPE" == "mqtt" ] ; then
@@ -80,10 +85,9 @@ POST_DATA="${POST_DATA//\\n/\\t}"
 IFS=$(echo -en "\n\b")
 ROWS=$(echo "$POST_DATA" | jq -r '. | keys[] as $k | "\($k)=\(.[$k])"')
 for ROW in $ROWS; do
-    ROW=$(echo "$ROW" | removedoublequotes)
     KEY=$(echo "$ROW" | cut -d'=' -f1)
     # Change back tab with \n
-    VALUE=$(echo "$ROW" | cut -d'=' -f2 | sed 's/\t/\\n/g')
+    VALUE=$(echo "$ROW" | cut -d'=' -f2- | sed 's/\t/\\n/g')
 
     if ! $(validateKey $KEY); then
         printf "Content-type: application/json\r\n\r\n"

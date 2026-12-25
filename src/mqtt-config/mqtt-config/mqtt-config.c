@@ -1,12 +1,18 @@
+/**
+ * @file mqtt-config.c
+ * @brief mqtt-config: subscribes \<prefix\>/cmnd/# and runs the commands
+ *        (settings and PTZ, validate.c).
+ */
 #include "mqtt-config.h"
 #include "mqtt.h"
 
-mqtt_conf_t mqtt_conf;
-volatile sig_atomic_t run;
-int debug = 1;
+mqtt_conf_t mqtt_conf;          /**< the settings */
+volatile sig_atomic_t run;      /**< 0: stop the main loop */
+int debug = 1;                  /**< 1: messages on stdout */
 
-/*
- * pipe signal handler
+/**
+ * @brief SIGPIPE handler: only a message, so a closed socket doesn't end the program.
+ * @param s the signal
  */
 void handle_pipe_signal(int s)
 {
@@ -107,6 +113,11 @@ int mqtt_init_conf(mqtt_conf_t *conf)
     return 0;
 }
 
+/**
+ * @brief Reads the settings, connects to the broker and runs the commands
+ *        until SIGINT or SIGTERM.
+ * @return 0; -1 if the settings can't be read, -2 if the connection fails
+ */
 int main(int argc, char *argv[])
 {
     int ret;
@@ -138,8 +149,9 @@ int main(int argc, char *argv[])
         while(run)
         {
             mqtt_check_connection();
+            /* mqtt_loop waits for the messages (up to 1 s) and sleeps when
+               the connection is lost: no other wait, or a command waits too */
             mqtt_loop();
-            usleep(500*1000);
         }
 
         stop_mqtt();

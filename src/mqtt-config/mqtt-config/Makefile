@@ -10,7 +10,7 @@ else
 LIBS += -lwolfmqtt \
         -lwolfssl
 endif
-LIBS += -lrt -lpthread
+LIBS += -lrt -lpthread -lm
 
 .PHONY: default all clean
 

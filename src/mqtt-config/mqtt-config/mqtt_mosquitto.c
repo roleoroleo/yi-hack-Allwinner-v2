@@ -1,12 +1,17 @@
+/**
+ * @file mqtt_mosquitto.c
+ * @brief MQTT client on mosquitto (with USE_MOSQUITTO; no TLS).
+ */
 #ifdef USE_MOSQUITTO
 #include "mqtt-config.h"
 #include "mqtt.h"
 
-struct mosquitto *mosq;
+struct mosquitto *mosq;     /**< the mosquitto instance */
+/** State of the connection */
 enum conn_states {CONN_DISCONNECTED, CONN_CONNECTING, CONN_CONNECTED};
-static enum conn_states conn_state;
+static enum conn_states conn_state;     /**< state of the connection */
 
-static mqtt_conf_t *mqtt_conf;
+static mqtt_conf_t *mqtt_conf;      /**< the settings (mqtt_set_conf()) */
 
 extern int debug;
 
@@ -68,22 +73,30 @@ int init_mosquitto_instance()
     return 0;
 }
 
-void mqtt_loop(void)
+int mqtt_publish(const char *topic, const char *payload, int retain)
 {
-    if(mosq!=NULL)
-        mosquitto_loop(mosq, -1, 1);
+    if (mosq == NULL)
+        return -1;
+    return mosquitto_publish(mosq, NULL, topic, strlen(payload), payload, 0, retain) == MOSQ_ERR_SUCCESS ? 0 : -1;
 }
 
-/*
- * connection callback
- * mosq   - mosquitto instance
- * obj    - user data for mosquitto_new
- * result - return code:
- *  0 - success
- *  1 - connection denied (incorrect protocol version)
- *  2 - connection denied (wrong id)
- *  3 - connection denied (broker not available)
- *  4-255 - reserved
+void mqtt_loop(void)
+{
+    /* a lost connection returns at once: wait before the next try */
+    if(mosq!=NULL && mosquitto_loop(mosq, -1, 1) != MOSQ_ERR_SUCCESS)
+        usleep(500*1000);
+}
+
+/**
+ * @brief Connection callback.
+ * @param mosq mosquitto instance
+ * @param obj user data for mosquitto_new
+ * @param result return code:
+ *  - 0: success
+ *  - 1: connection denied (incorrect protocol version)
+ *  - 2: connection denied (wrong id)
+ *  - 3: connection denied (broker not available)
+ *  - 4-255: reserved
  */
 void connect_callback(struct mosquitto *mosq, void *obj, int result)
 {
@@ -99,19 +112,24 @@ void connect_callback(struct mosquitto *mosq, void *obj, int result)
     }
 }
 
+/**
+ * @brief Disconnection callback: marks the connection as down.
+ * @param mosq mosquitto instance
+ * @param obj user data for mosquitto_new
+ * @param result 0 if asked by the client, else lost
+ */
 void disconnect_callback(struct mosquitto *mosq, void *obj, int result)
 {
     conn_state=CONN_DISCONNECTED;
 }
 
-/*
- * message callback when a message is published
- * mosq     - mosquitto instance
- * obj      - user data for mosquitto_new
- * message  - message data
- *               The library will free this variable and the related memory
- *               when callback terminates.
- *               The client must copy all needed data.
+/**
+ * @brief Message callback when a message is published.
+ * @param mosq mosquitto instance
+ * @param obj user data for mosquitto_new
+ * @param message message data. The library will free this variable and the
+ *                related memory when callback terminates: the client must
+ *                copy all needed data.
  */
 void message_callback(struct mosquitto *mosq, void *obj, const struct mosquitto_message *message)
 {

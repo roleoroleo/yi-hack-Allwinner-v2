@@ -1,7 +1,16 @@
+/**
+ * @file config.c
+ * @brief Reader of KEY=VALUE configuration files.
+ */
 #include "config.h"
 
+/** Handler of config_parse(), set with config_set_handler() */
 void (*fconf_handler)(const char* key, const char* value);
 
+/**
+ * @brief Converts a string to upper case in place.
+ * @param string the string
+ */
 void ucase(char *string) {
     // Convert to upper case
     char *s = string;
@@ -11,6 +20,10 @@ void ucase(char *string) {
     }
 }
 
+/**
+ * @brief Converts a string to lower case in place.
+ * @param string the string
+ */
 void lcase(char *string) {
     // Convert to lower case
     char *s = string;

@@ -42,7 +42,7 @@
 /**
  * DOC: fshare reader slots
  *
- * The writer and the stock readers share the buffer with a readers/writer
+ * The writer and the readers share the buffer with a readers/writer
  * lock and 17 reader slots:
  *
  * - fshare_write_lock is held by the writer while it writes a frame, and by the

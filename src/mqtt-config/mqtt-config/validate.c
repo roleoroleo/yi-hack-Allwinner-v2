@@ -95,7 +95,7 @@ int validate_param(char *file, char *key, char *value)
     char *endptr;
 
     for (i = 0; i < PARAM_NUM; i++) {
-        if (strncasecmp(key, config_params[i][1], 9) == 0) {
+        if (strcasecmp(key, config_params[i][1]) == 0) {
             if (strcasecmp(file, config_params[i][0]) != 0) {
                 validate = 0;
                 break;
@@ -147,7 +147,7 @@ int validate_param(char *file, char *key, char *value)
                 if ((errno == ERANGE && (long_value == LONG_MAX || long_value == LONG_MIN)) || (errno != 0 && long_value == 0)) {
                     validate = 0;
                 }
-                if (endptr == value) {
+                if ((endptr == value) || (*endptr != '\0')) {
                     validate = 0;
                 }
 
@@ -158,6 +158,9 @@ int validate_param(char *file, char *key, char *value)
             } else if (strcasecmp("string", config_params[i][2]) == 0) {
                 validate = 1;
                 if (strlen(value) >= PARAM_SIZE) {
+                    validate = 0;
+                }
+                if ((config_params[i][8][0] != '\0') && (strpbrk(value, " \t\r\n\"'`$\\;&|<>()*?[]{}~#!") != NULL)) {
                     validate = 0;
                 }
             } else if (strcasecmp("enum", config_params[i][2]) == 0) {

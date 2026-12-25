@@ -120,7 +120,7 @@ void message_callback(struct mosquitto *mosq, void *obj, const struct mosquitto_
     char *slash;
     bool match = 0;
     int len;
-    char ipc_cmd_param[2];
+    char ipc_cmd_param[PARAM_SIZE];
     char cmd_line[1024];
     char *s;
 

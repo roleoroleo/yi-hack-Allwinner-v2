@@ -293,7 +293,7 @@ static int mqtt_message_cb(MqttClient *client, MqttMessage *msg,
     char conf_file[256];
     char *slash;
     int len;
-    char ipc_cmd_param[2];
+    char ipc_cmd_param[PARAM_SIZE];
     char cmd_line[1024];
     char *s;
     char value[MAX_VALUE_LENGTH];

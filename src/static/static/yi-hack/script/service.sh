@@ -452,7 +452,7 @@ stop_ftpd()
 
 ps_program()
 {
-    PS_PROGRAM=$(ps | grep $1 | grep -v grep | grep -c ^)
+    PS_PROGRAM=$(ps | grep -E "$1" | grep -v grep | grep -v service.sh | grep -c ^)
     if [ $PS_PROGRAM -gt 0 ]; then
         echo "started"
     else
@@ -559,7 +559,7 @@ elif [ "$ACTION" == "stop" ] ; then
     fi
 elif [ "$ACTION" == "status" ] ; then
     if [ "$NAME" == "rtsp" ]; then
-        RES=$(ps_program rRTSPServer)
+        RES=$(ps_program "rRTSPServer|rtsp_server_yi|go2rtc")
     elif [ "$NAME" == "onvif" ]; then
         RES=$(ps_program onvif_notify_server)
     elif [ "$NAME" == "wsdd" ]; then
@@ -573,7 +573,7 @@ elif [ "$ACTION" == "status" ] ; then
     elif [ "$NAME" == "mp4record" ]; then
         RES=$(ps_program mp4record)
     elif [ "$NAME" == "all" ]; then
-        RES=$(ps_program rRTSPServer)
+        RES=$(ps_program "rRTSPServer|rtsp_server_yi|go2rtc")
     fi
 fi
 

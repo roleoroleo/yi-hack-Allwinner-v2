@@ -208,7 +208,7 @@ unsigned char *frame_copy = NULL;           // polling mode: copy of the frame, 
 
 int slot;                                   // reader slot, SLOT_DISABLED for the polling mode
 int slot_size;                              // size of a slot in the layout of this buffer
-int model_v1;                               // v1 model (Allwinner): the stock apps use other slots
+int model_v1;                               // v1 model (Allwinner)
 int slot_lock_fd = -1;
 sem_t *sem_fshare_read_lock = SEM_FAILED;
 sem_t *sem_fshare_write_lock = SEM_FAILED;
@@ -473,7 +473,7 @@ int fshare_slot_size(int offset, int header_size)
  * @second: set to the slot tried if @first is busy
  * @v1: the model is a v1 one (y20ga, y25ga, y30qa, y501gc)
  *
- * The slots that the stock apps of the model don't use, see "fshare reader slots".
+ * The free slots, see "fshare reader slots".
  */
 void slot_auto_choice(int *first, int *second, int v1)
 {
@@ -504,7 +504,7 @@ struct fshare_slot *slot_ptr(int s)
  * @s: slot number
  * @mask: frame types to receive, see struct fshare_slot
  *
- * The stock readers change it holding the writer lock.
+ * The readers change it holding the writer lock.
  */
 void slot_set_mask(int s, uint16_t mask)
 {

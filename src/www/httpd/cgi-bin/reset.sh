@@ -1,17 +1,24 @@
 #!/bin/sh
 
-cd /tmp/sd/yi-hack/etc
+# Reset to the defaults: the .conf files are replaced only if the archive of the
+# defaults can be extracted, otherwise nothing is changed.
 
-rm hostname
+ETC=/tmp/sd/yi-hack/etc
+TMP_DIR=/tmp/yi-temp-reset
 
-rm camera.conf
-rm mqttv4.conf
-rm proxychains.conf
-rm system.conf
-
-tar jxvf defaults.tar.bz2 > /dev/null 2>&1
+ERR=true
+rm -rf $TMP_DIR
+mkdir -p $TMP_DIR
+if tar jxf $ETC/defaults.tar.bz2 -C $TMP_DIR > /dev/null 2>&1 && [ -s $TMP_DIR/system.conf ] && [ -s $TMP_DIR/camera.conf ]; then
+    cd $ETC
+    rm -f hostname camera.conf mqttv4.conf proxychains.conf system.conf
+    cp -rf $TMP_DIR/. $ETC/ && ERR=false
+    cd /
+    sync
+fi
+rm -rf $TMP_DIR
 
 printf "Content-type: application/json\r\n\r\n"
 printf "{\n"
-printf "\"%s\":\"%s\"\\n" "error" "false"
+printf "\"%s\":\"%s\"\\n" "error" "$ERR"
 printf "}\n"

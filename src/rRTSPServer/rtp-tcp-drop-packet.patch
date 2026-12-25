@@ -80,8 +80,8 @@ diff -Naur live.ori/liveMedia/RTPInterface.cpp live/liveMedia/RTPInterface.cpp
 +// start of each frame whether the whole frame can be sent. A packet starts a new frame if
 +// its RTP timestamp differs from that of the previous packet, or if the previous packet
 +// had the RTP marker bit (the packets of a video frame share their timestamp; audio sinks
-+// such as "SimpleRTPSink" don't set the marker bit). When more than 512 KB (at most a
-+// quarter of the send buffer) is queued, drop whole frames until less than 128 KB is
++// such as "SimpleRTPSink" don't set the marker bit). When more than 1 MB (at most half
++// of the send buffer) is queued, drop whole frames until less than 128 KB is
 +// queued, then resume at a key frame (H.264 or H.265 video) or at once (other streams,
 +// e.g. audio); the client sees ordinary lost frames. A frame that would take the queue
 +// past 5/8 of the send buffer is cut there, and is handled the same way: the frames that
@@ -130,7 +130,7 @@ diff -Naur live.ori/liveMedia/RTPInterface.cpp live/liveMedia/RTPInterface.cpp
 +  int needed = queued + 4 + (int)packetSize;
 +  int hardLimit = sndBuf/8*5 < 1280*1024 ? sndBuf/8*5 : 1280*1024;
 +  if (packet[1] >= 200 && packet[1] <= 204) return needed <= hardLimit; // RTCP
-+  int high = sndBuf/4 < 512*1024 ? sndBuf/4 : 512*1024;
++  int high = sndBuf/2 < 1024*1024 ? sndBuf/2 : 1024*1024; // room for a large key frame
 +  int low = sndBuf/8 < 128*1024 ? sndBuf/8 : 128*1024;
 +  u_int32_t timestamp = ((u_int32_t)packet[4]<<24)|(packet[5]<<16)|(packet[6]<<8)|packet[7];
 +  if (!fHavePrevPacket) fCodec = tcpStreamCodec(owner); // once per stream

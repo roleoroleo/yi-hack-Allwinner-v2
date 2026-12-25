@@ -144,7 +144,8 @@ APP.maintenance = (function($) {
             },
             success: function(response) {
                 setFwStatus(response);
-                waitForUpgrade();
+                /* otherwise it is an error and the camera doesn't reboot */
+                if (response.indexOf("Download completed") == 0) waitForUpgrade();
             },
             complete: function () {
                 $('#button-upgrade').attr("disabled", false);
@@ -194,10 +195,14 @@ APP.maintenance = (function($) {
             success: function(data) {
                 if (data.local_fw) {
                     setFwStatus("Installed: " + data.fw_version + " - Available: local SD");
-                } else {
+                } else if (!data.latest_fw) {
+                    setFwStatus("Installed: " + data.fw_version + " - Latest release: not available");
+                } else if (data.upgrade) {
                     setFwStatus("Installed: " + data.fw_version + " - Available: " + data.latest_fw);
+                } else {
+                    setFwStatus("Installed: " + data.fw_version + " - Latest release: " + data.latest_fw + " (up to date)");
                 }
-                if ((data.fw_version == data.latest_fw) && (!data.local_fw)) {
+                if (!data.upgrade && !data.local_fw) {
                     $('#button-upgrade').attr("disabled", true);
                 }
             }

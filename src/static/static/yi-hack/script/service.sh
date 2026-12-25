@@ -80,12 +80,6 @@ init_config()
         if [ ! -z $RTSP_PORT ]; then
             P_RTSP_PORT="-p "$RTSP_PORT
         fi
-        if [ ! -z $USERNAME ]; then
-            RTSP_USER="-u "$USERNAME
-        fi
-        if [ ! -z $PASSWORD ]; then
-            RTSP_PASSWORD="-w "$PASSWORD
-        fi
 
         RTSP_RES=$(get_config RTSP_STREAM)
         RTSP_ALT=$(get_config RTSP_ALT)
@@ -204,7 +198,7 @@ start_rtsp()
         echo "" >> /tmp/go2rtc.yaml
         echo "rtsp:" >> /tmp/go2rtc.yaml
         echo "  listen: \":$RTSP_PORT\"" >> /tmp/go2rtc.yaml
-        if [ ! -z $USERNAME ]; then
+        if [ ! -z "$USERNAME" ]; then
             echo "  username: \"$USERNAME\"" >> /tmp/go2rtc.yaml
             echo "  password: \"$PASSWORD\"" >> /tmp/go2rtc.yaml
         fi
@@ -218,9 +212,9 @@ start_rtsp()
                 sleep 1
             fi
             if [ "$SYSLOG" == "yes" ]; then
-                ( $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r low $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC 2>&1 | logger -t rtsp-server ) &
+                ( $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r low $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT ${USERNAME:+-u "$USERNAME"} ${PASSWORD:+-w "$PASSWORD"} $RTSP_AUDIO_BC 2>&1 | logger -t rtsp-server ) &
             else
-                $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r low $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC &
+                $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r low $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT ${USERNAME:+-u "$USERNAME"} ${PASSWORD:+-w "$PASSWORD"} $RTSP_AUDIO_BC &
             fi
         elif [[ $RTSP_RES == "high" ]]; then
             if [ "$RTSP_ALT" == "alternative" ]; then
@@ -228,22 +222,22 @@ start_rtsp()
                 sleep 1
             fi
             if [ "$SYSLOG" == "yes" ]; then
-                ( $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r high $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC 2>&1 | logger -t rtsp-server ) &
+                ( $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r high $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT ${USERNAME:+-u "$USERNAME"} ${PASSWORD:+-w "$PASSWORD"} $RTSP_AUDIO_BC 2>&1 | logger -t rtsp-server ) &
             else
-                $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r high $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC &
+                $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r high $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT ${USERNAME:+-u "$USERNAME"} ${PASSWORD:+-w "$PASSWORD"} $RTSP_AUDIO_BC &
             fi
         elif [[ $RTSP_RES == "both" ]]; then
             if [ "$RTSP_ALT" == "alternative" ]; then
                 h264grabber -p $RTSP_USE_SLOT -m $MODEL_SUFFIX $RTSP_G_STI -r both $H264GRABBER_AUDIO -f &
                 sleep 1
             fi
-    fi
             if [ "$SYSLOG" == "yes" ]; then
-                ( $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r both $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC 2>&1 | logger -t rtsp-server ) &
+                ( $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r both $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT ${USERNAME:+-u "$USERNAME"} ${PASSWORD:+-w "$PASSWORD"} $RTSP_AUDIO_BC 2>&1 | logger -t rtsp-server ) &
             else
-                $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r both $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT $RTSP_USER $RTSP_PASSWORD $RTSP_AUDIO_BC &
+                $RTSP_DAEMON $RTSP_USE_SLOT -m $MODEL_SUFFIX -r both $RTSP_STI $RTSP_AUDIO_OPTION $P_RTSP_PORT ${USERNAME:+-u "$USERNAME"} ${PASSWORD:+-w "$PASSWORD"} $RTSP_AUDIO_BC &
             fi
         fi
+    fi
 
     WD_COUNT=$(ps | grep wd.sh | grep -v grep | grep -c ^)
     if [ $WD_COUNT -eq 0 ]; then
@@ -311,8 +305,8 @@ start_onvif()
     echo "adv_fault_if_set=$ONVIF_FAULT_IF_SET" >> $ONVIF_SRVD_CONF
     echo "adv_synology_nvr=$ONVIF_SYNOLOGY_NVR" >> $ONVIF_SRVD_CONF
     echo "" >> $ONVIF_SRVD_CONF
-    if [ ! -z $ONVIF_USERPWD ]; then
-        echo -e $ONVIF_USERPWD >> $ONVIF_SRVD_CONF
+    if [ ! -z "$ONVIF_USERPWD" ]; then
+        echo -e "$ONVIF_USERPWD" >> $ONVIF_SRVD_CONF
         echo "" >> $ONVIF_SRVD_CONF
     fi
     if [ ! -z $ONVIF_PROFILE_0 ]; then

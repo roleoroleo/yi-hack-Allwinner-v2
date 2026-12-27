@@ -564,9 +564,10 @@ int main(int argc, char **argv)
 
         if(bytes_read >= 0) {
             parse_message(buffer, bytes_read);
+        } else if (exit_main != 1) {
+            // mq_receive waits for a message: pause only on errors
+            usleep(500 * 1000);
         }
-
-        if (exit_main != 1) usleep(500 * 1000);
     }
 
     ipc_stop();

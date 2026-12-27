@@ -57,7 +57,6 @@ typedef void(*func_ptr_t)(void* arg);
 func_ptr_t *ipc_callbacks;
 
 int exit_main = 0;
-int last_alarm = -1;
 
 int ipc_init()
 {
@@ -384,28 +383,14 @@ void process_event(int *alarm)
             pthread_detach(sound_stop_pthread);
             break;
         case IPC_MSG_MOTION_STOP:
-            switch (last_alarm) {
-                case IPC_MSG_MOTION_START:
-                    remove(FILE_MOTION_START);
-                    break;
-                case IPC_MSG_AI_HUMAN_DETECTION:
-                    remove(FILE_AI_HUMAN_DETECTION);
-                    break;
-                case IPC_MSG_AI_VEHICLE_DETECTION:
-                    remove(FILE_AI_VEHICLE_DETECTION);
-                    break;
-                case IPC_MSG_AI_ANIMAL_DETECTION:
-                    remove(FILE_AI_ANIMAL_DETECTION);
-                    break;
-                case IPC_MSG_BABY_CRYING:
-                    remove(FILE_BABY_CRYING);
-                    break;
-            }
+            // The end of the motion closes all the events but the sound
+            remove(FILE_MOTION_START);
+            remove(FILE_AI_HUMAN_DETECTION);
+            remove(FILE_AI_VEHICLE_DETECTION);
+            remove(FILE_AI_ANIMAL_DETECTION);
+            remove(FILE_BABY_CRYING);
             break;
     }
-
-    if (*alarm != IPC_MSG_SOUND_DETECTION)
-        last_alarm = *alarm;
 
     if (*alarm == IPC_MSG_MOTION_STOP) {
         fprintf(stderr, "CALLBACK MOTION %d STOP\n", *alarm);

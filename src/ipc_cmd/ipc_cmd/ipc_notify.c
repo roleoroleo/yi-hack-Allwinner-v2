@@ -80,7 +80,7 @@ static int parse_message(char *buffer, char *cmd, ssize_t len)
         message_buffer[i * 2 + 1] = lookup[buffer[i] & 0xF];
     }
 
-    message_buffer[(len * 2) + 1] = '\0';
+    message_buffer[len * 2] = '\0';
 
     // Prepare command string
     size_t buffer_size = sizeof(command_buffer);
@@ -113,7 +113,7 @@ void print_usage(char *progname)
 void main(int argc, char ** argv)
 {
     int  option;
-    int  queue_number;
+    int  queue_number = 0;
     char *command = 0;
     char *endptr;
 
@@ -181,6 +181,11 @@ void main(int argc, char ** argv)
             print_usage(argv[0]);
             exit(EXIT_SUCCESS);
         }
+    }
+
+    if ((queue_number == 0) || (command == NULL)) {
+        print_usage(argv[0]);
+        exit(EXIT_FAILURE);
     }
 
     // Initiliaze message queue

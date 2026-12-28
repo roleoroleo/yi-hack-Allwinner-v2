@@ -72,7 +72,8 @@ init_config()
             RTSP_AUDIO="no"
             ONVIF_AUDIO_ENCODER="audio_encoder=none"
         else
-            ONVIF_AUDIO_ENCODER="audio_encoder=$RTSP_AUDIO"
+            # alaw, ulaw: onvif_simple_server knows only G711
+            ONVIF_AUDIO_ENCODER="audio_encoder=G711"
         fi
         if [ ! -z $RTSP_AUDIO ]; then
             RTSP_AUDIO_OPTION="-a "$RTSP_AUDIO

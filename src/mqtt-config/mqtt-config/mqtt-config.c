@@ -36,16 +36,16 @@ void handle_config(const char *key, const char *value)
         if (strlen(value) < sizeof(mqtt_conf.host))
             strcpy(mqtt_conf.host, value);
     } else if(strcmp(key, "MQTT_CLIENT_ID")==0) {
-        mqtt_conf.client_id = malloc((char) strlen(value) + 1 + 2);
+        mqtt_conf.client_id = malloc(strlen(value) + 1 + 2);
         sprintf(mqtt_conf.client_id, "%s_c", value);
     } else if(strcmp(key, "MQTT_PREFIX")==0) {
-        mqtt_conf.mqtt_prefix_cmnd = malloc((char) strlen(value) + 1 + 7);
+        mqtt_conf.mqtt_prefix_cmnd = malloc(strlen(value) + 1 + 7);
         sprintf(mqtt_conf.mqtt_prefix_cmnd, "%s/cmnd/#", value);
     } else if(strcmp(key, "MQTT_USER") == 0) {
-        mqtt_conf.user = malloc((char) strlen(value) + 1);
+        mqtt_conf.user = malloc(strlen(value) + 1);
         strcpy(mqtt_conf.user, value);
     } else if(strcmp(key, "MQTT_PASSWORD") == 0) {
-        mqtt_conf.password = malloc((char) strlen(value) + 1);
+        mqtt_conf.password = malloc(strlen(value) + 1);
         strcpy(mqtt_conf.password, value);
     } else if(strcmp(key, "MQTT_PORT") == 0) {
         errno = 0;
@@ -99,6 +99,7 @@ int mqtt_init_conf(mqtt_conf_t *conf)
     conf->tls = 0;
     conf->qos = 1;
     conf->keepalive = 120;
+    conf->client_id = NULL;
     conf->mqtt_prefix_cmnd = NULL;
 
     fp = open_conf_file(MQTT_CONF_FILE);
@@ -109,6 +110,12 @@ int mqtt_init_conf(mqtt_conf_t *conf)
     config_parse(fp);
 
     close_conf_file(fp);
+
+    // Defaults, the same as mqttv4
+    if (conf->client_id == NULL)
+        conf->client_id = strdup("yi-cam_c");
+    if (conf->mqtt_prefix_cmnd == NULL)
+        conf->mqtt_prefix_cmnd = strdup("yicam/cmnd/#");
 
     return 0;
 }

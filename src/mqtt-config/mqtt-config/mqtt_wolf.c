@@ -412,7 +412,8 @@ static int mqtt_tls_cb(MqttClient* client)
  * @param msg the message
  * @param msg_new 1 for the first part of the message
  * @param msg_done 1 for the last part (only whole messages are handled)
- * @return MQTT_CODE_SUCCESS, negative if it isn't a command
+ * @return always MQTT_CODE_SUCCESS: with an error MqttClient_WaitMessage()
+ *         fails and mqtt_loop() closes the connection
  */
 static int mqtt_message_cb(MqttClient *client, MqttMessage *msg,
                            byte msg_new, byte msg_done)
@@ -428,9 +429,13 @@ static int mqtt_message_cb(MqttClient *client, MqttMessage *msg,
 
     if ((msg_new != 1) || (msg_done != 1)) {
         if (debug) printf("Unhandled message\n");
-        return -1;
+        return MQTT_CODE_SUCCESS;
     }
 
+    if (msg->topic_name_len >= MAX_LINE_LENGTH) {
+        if (debug) printf("Message topic exceeds buffer size\n");
+        return MQTT_CODE_SUCCESS;
+    }
     memset(topic_name, '\0', MAX_LINE_LENGTH);
     strncpy(topic_name, msg->topic_name, msg->topic_name_len);
     if (debug) printf("Received message for topic '%s'\n", topic_name);
@@ -447,25 +452,29 @@ static int mqtt_message_cb(MqttClient *client, MqttMessage *msg,
     len = strlen(mqtt_conf->mqtt_prefix_cmnd) - 2;
     if (len >= MAX_LINE_LENGTH) {
         if (debug) printf("Message topic exceeds buffer size\n");
-        return -1;
+        return MQTT_CODE_SUCCESS;
     }
     strncpy(topic_prefix, mqtt_conf->mqtt_prefix_cmnd, len);
     if (strncasecmp(topic_prefix, topic_name, len) != 0) {
-        return -1;
+        return MQTT_CODE_SUCCESS;
     }
     if (strlen(topic_name) < len + 2) {
-        return -1;
+        return MQTT_CODE_SUCCESS;
     }
     if (strchr(topic_name, '/') == NULL) {
-        return -1;
+        return MQTT_CODE_SUCCESS;
     }
     strcpy(topic, &(topic_name)[len + 1]);
     slash = strchr(topic, '/');
     if (slash == NULL) {
+        if (strlen(topic) >= MAX_KEY_LENGTH) {
+            if (debug) printf("Message subtopic exceeds buffer size\n");
+            return MQTT_CODE_SUCCESS;
+        }
         strcpy(file, topic);
         if (strlen(file) == 0) {
             if (debug) printf("Wrong message subtopic\n");
-            return -1;
+            return MQTT_CODE_SUCCESS;
         }
         if ((msg->buffer == NULL) || (msg->buffer_len == 0)) {
             // Send response with a dump of the configuration
@@ -473,29 +482,29 @@ static int mqtt_message_cb(MqttClient *client, MqttMessage *msg,
             if (debug) printf("Running system command \"%s\"\n", cmd_line);
             system(cmd_line);
         }
-        return MQTT_CODE_ERROR_BAD_ARG;
+        return MQTT_CODE_SUCCESS;
     }
     if (slash - topic >= MAX_KEY_LENGTH) {
         if (debug) printf("Message subtopic exceeds buffer size\n");
-        return MQTT_CODE_ERROR_BAD_ARG;
+        return MQTT_CODE_SUCCESS;
     }
     strncpy(file, topic, slash - topic);
     if (strlen(slash + 1) >= MAX_KEY_LENGTH) {
         if (debug) printf("Message subtopic exceeds buffer size\n");
-        return MQTT_CODE_ERROR_BAD_ARG;
+        return MQTT_CODE_SUCCESS;
     }
     strcpy(param, slash + 1);
     if (strlen(param) == 0) {
         if (debug) printf("Param is empty\n");
-        return MQTT_CODE_ERROR_BAD_ARG;
+        return MQTT_CODE_SUCCESS;
     }
     if ((msg->buffer == NULL) || (msg->total_len == 0)) {
         if (debug) printf("Payload is empty\n");
-        return MQTT_CODE_ERROR_BAD_ARG;
+        return MQTT_CODE_SUCCESS;
     }
     if (msg->total_len > MAX_VALUE_LENGTH - 1) {
         if (debug) printf("Payload is too long\n");
-        return MQTT_CODE_ERROR_BAD_ARG;
+        return MQTT_CODE_SUCCESS;
     }
     // Convert to upper case before validating and saving
     s = param;
@@ -522,8 +531,6 @@ static int mqtt_message_cb(MqttClient *client, MqttMessage *msg,
         }
     } else {
         printf("Validation error: file \"%s\", parameter \"%s\", value \"%s\"\n", file, param, value);
-        // Avoid disconnect when using wolf
-        // return -1; Avoid disconnect when using wolf
         return MQTT_CODE_SUCCESS;
     }
 

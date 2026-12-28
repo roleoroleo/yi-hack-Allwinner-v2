@@ -24,48 +24,48 @@ cd $SCRIPT_DIR
 export USE_ZLIB=1
 
 if [ "$HAVE_WOLFSSL" == "1" ]; then
-    cd wolfssl
-    ./autogen.sh
+    cd wolfssl || exit 1
+    ./autogen.sh || exit 1
     ./configure --host=arm-openwrt-linux --enable-static --enable-base64encode \
         --disable-aescbc --disable-aesgcm --disable-aes --disable-md5 --disable-sha384 \
         --disable-sha512 --disable-chacha --disable-pwdbased \
         --disable-hkdf --disable-poly1305 --disable-rsa --disable-rsapss --disable-dh \
-        --disable-tls13 --disable-pkcs8 --disable-crypttests --disable-crypttests-libs
-    CFLAGS="-ffunction-sections -fdata-sections" LDFLAGS="-Wl,--gc-sections" make -j $(nproc)
+        --disable-tls13 --disable-pkcs8 --disable-crypttests --disable-crypttests-libs || exit 1
+    CFLAGS="-ffunction-sections -fdata-sections" LDFLAGS="-Wl,--gc-sections" make -j $(nproc) || exit 1
     cd ..
 else
     if [ "$HAVE_MBEDTLS" == "1" ]; then
-        cd mbedtls
+        cd mbedtls || exit 1
         make clean
-        CFLAGS="-ffunction-sections -fdata-sections" LDFLAGS="-Wl,--gc-sections" make -j $(nproc) no_test
+        CFLAGS="-ffunction-sections -fdata-sections" LDFLAGS="-Wl,--gc-sections" make -j $(nproc) no_test || exit 1
         cd ..
     else
-        cd libtomcrypt
+        cd libtomcrypt || exit 1
         make clean
-        CFLAGS="-DLTC_NOTHING -DLTC_SHA1 -DLTC_BASE64 -ffunction-sections -fdata-sections" LDFLAGS="-Wl,--gc-sections" make -j $(nproc)
+        CFLAGS="-DLTC_NOTHING -DLTC_SHA1 -DLTC_BASE64 -ffunction-sections -fdata-sections" LDFLAGS="-Wl,--gc-sections" make -j $(nproc) || exit 1
         cd ..
     fi
 fi
 
 if [ "$USE_ZLIB" == "1" ]; then
-    cd zlib
+    cd zlib || exit 1
     export CHOST=--host=arm-openwrt-linux
-    ./configure
-    make -j $(nproc)
+    ./configure || exit 1
+    make -j $(nproc) || exit 1
     export CHOST=
     cd ..
 fi
 
-cd json-c/build
+cd json-c/build || exit 1
 cmake .. \
     -DCMAKE_TOOLCHAIN_FILE="$SCRIPT_DIR/arm-openwrt-linux-toolchain.cmake" \
     -DCMAKE_INSTALL_PREFIX=$SCRIPT_DIR/json-c/build/_install \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DBUILD_SHARED_LIBS=OFF \
     -DBUILD_STATIC_LIBS=ON \
-    -DBUILD_APPS=OFF
-make -j$(nproc)
-make install
+    -DBUILD_APPS=OFF || exit 1
+make -j$(nproc) || exit 1
+make install || exit 1
 cd ../..
 
 cd onvif_simple_server || exit 1

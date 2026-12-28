@@ -104,6 +104,7 @@ struct fshare_header {
 } __attribute__((__packed__));
 
 #define MAX_QUEUE_SIZE 20
+#define ANCHOR_MAX_DIFF 5                   // s, max distance of the presentation times from the wall clock
 
 #define Y20GA 0
 #define Y25GA 1

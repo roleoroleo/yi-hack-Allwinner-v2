@@ -303,6 +303,10 @@ long long current_timestamp()
  * or a clock reset), using a SIGNED delta, so a backwards timestamp re-syncs to
  * "now" instead of jumping far into the future.
  *
+ * The same if the presentation time is far from the wall clock: ntpd has set the
+ * clock, and the 32 bits of the frame time don't tell how much it moved. The
+ * audio source lives as long as the server, so its anchor would stay wrong.
+ *
  * Presentation times become real wall-clock (correct RTCP), and within a source
  * the uint32 subtraction still handles the camera-clock wrap. A/V sync is
  * preserved up to the (small) difference in per-stream pipeline latency.
@@ -327,6 +331,15 @@ void frametime_to_presentation(uint32_t frame_time, struct timeval *pt,
     uint64_t usec = (uint64_t) anchor_wall->tv_usec + (uint64_t)(delta_ms % 1000) * 1000;
     pt->tv_sec  = anchor_wall->tv_sec + (time_t)(delta_ms / 1000) + (time_t)(usec / 1000000);
     pt->tv_usec = (long)(usec % 1000000);
+
+    struct timeval now;
+    gettimeofday(&now, NULL);
+    if ((pt->tv_sec > now.tv_sec + ANCHOR_MAX_DIFF) || (pt->tv_sec < now.tv_sec - ANCHOR_MAX_DIFF)) {
+        *anchor_wall = now;
+        *anchor_ft = frame_time;
+        *pt = now;
+        return;
+    }
 
     // Move the anchor forward in whole hours, so that delta_ms never reaches 2^31 ms (24.85 days), where the
     // signed check above would re-anchor. *pt doesn't change. At least one hour is left behind the newest

@@ -580,6 +580,7 @@ int slot_wait(int s)
  * @fhs: set to the headers of the frames copied
  * @data: set to the payloads of the frames copied (pointers into @stage)
  * @more: set to 1 if not all the new frames fit, else to 0
+ * @lost: set to 1 if frames were overwritten before they were read, else to 0
  * @s: slot number
  * @stage_size: size of @stage
  * @max_frames: size of @fhs and @data
@@ -591,7 +592,7 @@ int slot_wait(int s)
  * Return: number of frames copied.
  */
 int slot_read(unsigned char *stage, struct frame_header *fhs, unsigned char **data, int *more,
-              int s, int stage_size, int max_frames)
+              int *lost, int s, int stage_size, int max_frames)
 {
     static int have_last_pos = 0;
     static uint32_t last_pos;               // offset of the last frame read
@@ -604,8 +605,10 @@ int slot_read(unsigned char *stage, struct frame_header *fhs, unsigned char **da
     uint32_t pos;                           // offsets in the data area, always < ring_size
     int32_t left;
     int n = 0, used = 0;
+    int from_oldest = 1;
 
     *more = 0;
+    *lost = 0;
     reader_lock();
     pos = h->read_pos;
     left = h->used;
@@ -619,8 +622,15 @@ int slot_read(unsigned char *stage, struct frame_header *fhs, unsigned char **da
             if ((int32_t) to_write <= h->used) {
                 pos = next;
                 left = to_write;
+                from_oldest = 0;
             }
         }
+    }
+    // The counter is common to all the streams: a gap means that the frames after
+    // the last one read are no longer in the buffer
+    if (from_oldest && (left > 0) && (sl->last_counter != 0)) {
+        cb2s_headercpy((unsigned char *) &f, ring + pos, fh_size);
+        if ((int32_t) (f.counter - sl->last_counter) > 1) *lost = 1;
     }
     while (left > 0) {
         cb2s_headercpy((unsigned char *) &f, ring + pos, fh_size);
@@ -883,6 +893,17 @@ void output_frame(struct output_s *o, struct iovec *iov, int cnt, int total, int
                 current_timestamp(), total, o->name, strerror(-ret));
         o->drop_until_sync = o->is_video;
     }
+}
+
+/**
+ * outputs_wait_sync() - Drop the video frames until the next sync point
+ *
+ * Called when some frames are lost: the next ones may refer to them.
+ */
+void outputs_wait_sync()
+{
+    out_low.drop_until_sync = out_low.is_video;
+    out_high.drop_until_sync = out_high.is_video;
 }
 
 /**
@@ -1149,7 +1170,7 @@ void slot_capture_loop()
     struct frame_header fhs[MAX_FRAMES_PER_POLL];
     int stage_size = buf_size - buf_offset;
     uint16_t mask = 0;
-    int i, n, more;
+    int i, n, more, lost;
 
     if ((resolution == RESOLUTION_LOW) || (resolution == RESOLUTION_BOTH)) mask |= 0x0800;
     if ((resolution == RESOLUTION_HIGH) || (resolution == RESOLUTION_BOTH)) mask |= 0x0400;
@@ -1178,7 +1199,11 @@ void slot_capture_loop()
             continue;
         }
         do {
-            n = slot_read(stage, fhs, data, &more, slot, stage_size, MAX_FRAMES_PER_POLL);
+            n = slot_read(stage, fhs, data, &more, &lost, slot, stage_size, MAX_FRAMES_PER_POLL);
+            if (lost) {
+                fprintf(stderr, "%lld: warning - reader too slow, some frames lost\n", current_timestamp());
+                outputs_wait_sync();
+            }
             // The writer is free again: now the frames can be sent, even if a fifo is slow
             for (i = 0; (i < n) && !exit_main; i++) process_frame(&fhs[i], data[i], NULL);
         } while (more && !exit_main);
@@ -1708,6 +1733,7 @@ int main(int argc, char **argv) {
                 if (have_last_counter && (fhs[0].counter != expected)) {
                     fprintf(stderr, "%lld: warning - %u frame(s) lost\n",
                                 current_timestamp(), (fhs[0].counter - expected) & COUNTER_MASK);
+                    outputs_wait_sync();
                 }
                 last_counter = fhs[n - 1].counter;
                 have_last_counter = 1;

@@ -1559,8 +1559,8 @@ int main(int argc, char** argv)
     char *str;
     int nm;
     int back_channel;
-    char user[65];
-    char pwd[65];
+    char const* user = "";
+    char const* pwd = "";
     int pth_ret;
     int c;
     char *endptr;
@@ -1594,9 +1594,6 @@ int main(int argc, char** argv)
     stream_type.sps_type_high = 0;
     stream_type.vps_type_low = 0;
     stream_type.vps_type_high = 0;
-
-    memset(user, 0, sizeof(user));
-    memset(pwd, 0, sizeof(pwd));
 
     while (1) {
         static struct option long_options[] =
@@ -1762,15 +1759,11 @@ int main(int argc, char** argv)
             break;
 
         case 'u':
-            if (strlen(optarg) < sizeof(user)) {
-                strcpy(user, optarg);
-            }
+            user = optarg;
             break;
 
         case 'w':
-            if (strlen(optarg) < sizeof(pwd)) {
-                strcpy(pwd, optarg);
-            }
+            pwd = optarg;
             break;
 
         case 'S':
@@ -1957,13 +1950,13 @@ int main(int argc, char** argv)
     }
 
     str = getenv("RRTSP_USER");
-    if ((str != NULL) && (strlen(str) < sizeof(user))) {
-        strcpy(user, str);
+    if (str != NULL) {
+        user = str;
     }
 
     str = getenv("RRTSP_PWD");
-    if ((str != NULL) && (strlen(str) < sizeof(pwd))) {
-        strcpy(pwd, str);
+    if (str != NULL) {
+        pwd = str;
     }
 
     fFS = fopen(BUFFER_FILE, "r");

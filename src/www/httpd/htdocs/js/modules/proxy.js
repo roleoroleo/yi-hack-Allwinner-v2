@@ -14,11 +14,11 @@ APP.proxy = (function($) {
     }
 
     function saveAndTestProxy() {
-        saveProxy();
-        testProxy();
+        // the test uses the saved configuration
+        saveProxy(testProxy);
     }
 
-    function saveProxy() {
+    function saveProxy(done) {
         var saveStatusElem;
         let configs = {};
 
@@ -37,10 +37,11 @@ APP.proxy = (function($) {
             data: escapedConfigData,
             dataType: "json",
             success: function(response) {
-                if (!response || !response.error) {
+                if (!response || response.error !== "false") {
                     saveStatusElem.text("Not saved, generic error.");
                 } else {
                     saveStatusElem.text("Saved");
+                    done();
                 }
             },
             error: function(response) {
@@ -117,13 +118,20 @@ APP.proxy = (function($) {
     function updateProxyPage() {
         loadingStatusElem = $('#loading-proxy-status');
         loadingStatusElem.text("Loading...");
+        // the empty fields would overwrite the settings
+        $('#button-save-proxy').prop('disabled', true);
 
         $.ajax({
             type: "GET",
             url: 'cgi-bin/get_configs.sh?conf=proxychains',
             dataType: "json",
             success: function(response) {
+                if (response.error) {
+                    loadingStatusElem.text("Error while loading");
+                    return;
+                }
                 loadingStatusElem.fadeOut(500);
+                $('#button-save-proxy').prop('disabled', false);
 
                 $.each(response, function(key, state) {
                     if (key == "PROXYCHAINS_SERVERS")
@@ -132,6 +140,7 @@ APP.proxy = (function($) {
 
             },
             error: function(response) {
+                loadingStatusElem.text("Error while loading");
                 console.log('error', response);
             }
         });

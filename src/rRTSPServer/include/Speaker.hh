@@ -31,7 +31,6 @@
 
 #define DEVICE_NUM 0x70
 #define CPLD_DEV "/dev/cpld_periph"
-#define SEM_FILE "audio_in_fifo.lock"
 
 class Speaker {
 
@@ -55,7 +54,6 @@ private:
     int switchSpeakerLocked(int on); // fLock must be held
 
 private:
-    char *fSemFile;
     sem_t *fSemSpeaker;
     Boolean fIsActive;
     volatile Boolean fExitThread;

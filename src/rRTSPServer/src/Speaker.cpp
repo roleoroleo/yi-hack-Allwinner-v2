@@ -19,7 +19,6 @@
  */
 
 #include "Boolean.hh"
-#include "strDup.hh"
 #include "Speaker.hh"
 
 #include <cstdio>
@@ -28,6 +27,11 @@
 #include "sys/ioctl.h"
 
 extern int debug;
+
+// One session at a time drives the speaker. The semaphore is private: a named
+// one stayed locked if the process was killed while the speaker was on.
+static sem_t gSemSpeaker;
+static Boolean gSemSpeakerReady = False;
 
 static void *speaker(void *ptr)
 {
@@ -59,21 +63,18 @@ Speaker::Speaker(sem_t *semSpeaker): fSemSpeaker(semSpeaker),
     fIsActive(False), fExitThread(False), fThread(0), fSpeakerCounter(-1) {
 
     pthread_mutex_init(&fLock, NULL);
-    fSemFile = strDup(SEM_FILE);
 }
 
 Speaker* Speaker::createNew() {
     int pth_ret;
-    sem_t *semSpeaker;
 
-    // Open semaphore
-    semSpeaker = sem_open(SEM_FILE, O_CREAT, 0644, 1);
-    if (semSpeaker == SEM_FAILED) {
-        fprintf(stderr, "Error opening %s\n", SEM_FILE);
-        return NULL;
+    // Called only by the live555 event loop
+    if (!gSemSpeakerReady) {
+        sem_init(&gSemSpeaker, 0, 1);
+        gSemSpeakerReady = True;
     }
 
-    Speaker *tmpSpeaker = new Speaker(semSpeaker);
+    Speaker *tmpSpeaker = new Speaker(&gSemSpeaker);
 
     // Start speaker thread
     pth_ret = pthread_create(&tmpSpeaker->fThread, NULL, speaker, (void*) tmpSpeaker);
@@ -98,12 +99,6 @@ Speaker::~Speaker() {
     if (fIsActive) switchSpeakerLocked(SPEAKER_OFF);
     pthread_mutex_unlock(&fLock);
     pthread_mutex_destroy(&fLock);
-
-    if (fSemSpeaker != SEM_FAILED) {
-        sem_close(fSemSpeaker);
-        fSemSpeaker = SEM_FAILED;
-    }
-    delete[] (char*) fSemFile;
 }
 
 int Speaker::openCpld() {

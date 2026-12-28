@@ -93,7 +93,10 @@ APP.configurations = (function($) {
             data: escapedConfigData,
             dataType: "json",
             success: function(response) {
-                saveStatusElem.text("Saved");
+                if (response && response.error === "true")
+                    saveStatusElem.text(response.message || "Error while saving");
+                else
+                    saveStatusElem.text("Saved");
             },
             error: function(response) {
                 saveStatusElem.text("Error while saving");

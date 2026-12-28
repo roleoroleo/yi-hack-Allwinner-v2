@@ -80,6 +80,20 @@ if [ "$VALID" != "0" ]; then
     printf "}"
     exit
 fi
+# USERNAME and PASSWORD are used in httpd.conf and in the RTSP and ONVIF URLs:
+# not allowed spaces, accented letters and " # % / : ? @ \
+if [ "$CONF_TYPE" == "system" ]; then
+    VALID=$(echo "$POST_DATA" | jq -e '[.USERNAME, .PASSWORD] | map(. // "" | tostring)
+        | all(length <= 64 and test("^[!$&\u0027()*+,.0-9;<=>A-Z\\[\\]^_`a-z{|}~-]*\\z"))' >/dev/null 2>&1; echo $?)
+    if [ "$VALID" != "0" ]; then
+        printf "Content-type: application/json\r\n\r\n"
+        printf "{\n"
+        printf "\"%s\":\"%s\",\n" "error" "true"
+        printf "\"%s\":\"%s\"\n" "message" "Not saved, username or password not valid"
+        printf "}"
+        exit
+    fi
+fi
 # Change temporarily \n with \t (2 bytes)
 POST_DATA="${POST_DATA//\\n/\\t}"
 IFS=$(echo -en "\n\b")

@@ -472,7 +472,8 @@ static int mqtt_message_cb(MqttClient *client, MqttMessage *msg,
             return MQTT_CODE_SUCCESS;
         }
         strcpy(file, topic);
-        if (strlen(file) == 0) {
+        // Only letters and _: the name is part of a command line
+        if ((strlen(file) == 0) || (strspn(file, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_") != strlen(file))) {
             if (debug) printf("Wrong message subtopic\n");
             return MQTT_CODE_SUCCESS;
         }

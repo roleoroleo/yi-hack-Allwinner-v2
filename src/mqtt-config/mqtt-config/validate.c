@@ -160,6 +160,10 @@ int validate_param(char *file, char *key, char *value)
                 if (strlen(value) >= PARAM_SIZE) {
                     validate = 0;
                 }
+                // A new line would add a line to the .conf file
+                if (strpbrk(value, "\r\n") != NULL) {
+                    validate = 0;
+                }
                 if ((config_params[i][8][0] != '\0') && (strpbrk(value, " \t\r\n\"'`$\\;&|<>()*?[]{}~#!") != NULL)) {
                     validate = 0;
                 }

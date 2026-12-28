@@ -659,12 +659,17 @@ void sigpipe_handler(int signal)
 }
 
 /**
- * stop_handler() - Handler of SIGTERM and SIGINT
+ * stop_handler() - Handler of SIGTERM, SIGINT and SIGALRM
  * @signal: signal number
+ *
+ * It's installed without SA_RESTART, so it interrupts a write to stdout blocked
+ * because nobody is reading. If the signal arrives just before the write,
+ * SIGALRM interrupts it one second later.
  */
 void stop_handler(int signal)
 {
     exit_main = 1;
+    alarm(1);
 }
 
 // Create the fifo only if it doesn't exist yet.
@@ -844,7 +849,7 @@ void output_frame(struct output_s *o, struct iovec *iov, int cnt, int total, int
         for (i = 0; i < cnt; i++) fwrite(iov[i].iov_base, 1, iov[i].iov_len, o->fp);
         // With SIGPIPE ignored (e.g. by the parent process) a closed reader gives EPIPE here
         if ((fflush(o->fp) != 0) || ferror(o->fp)) {
-            fprintf(stderr, "%lld: error writing to stdout: %s\n", current_timestamp(), strerror(errno));
+            if (!exit_main) fprintf(stderr, "%lld: error writing to stdout: %s\n", current_timestamp(), strerror(errno));
             exit_main = 1;
         }
         return;
@@ -1456,8 +1461,9 @@ int main(int argc, char **argv) {
     }
 
     // Set signal handler
-    signal(SIGTERM, stop_handler);
-    signal(SIGINT, stop_handler);
+    sigaction(SIGTERM, &(struct sigaction){{stop_handler}}, NULL);
+    sigaction(SIGINT, &(struct sigaction){{stop_handler}}, NULL);
+    sigaction(SIGALRM, &(struct sigaction){{stop_handler}}, NULL);
 
     if (fifo == 0) {
         if (resolution == RESOLUTION_BOTH) {

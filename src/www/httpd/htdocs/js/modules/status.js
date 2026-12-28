@@ -68,7 +68,7 @@ APP.status = (function($) {
                     } else {
                         $('#link_info').text("Wi-Fi");
                     }
-                    $('#wlan_essid').html((data.wlan_essid || "not connected") + wifiEdit);
+                    $('#wlan_essid').text(data.wlan_essid || "not connected").append(wifiEdit);
                     $('#wlan_strength').show();
                     wifiStrength = parseInt((parseInt(data.wlan_strength) * 100) / 70);
                     if (wifiStrength >= 80) {

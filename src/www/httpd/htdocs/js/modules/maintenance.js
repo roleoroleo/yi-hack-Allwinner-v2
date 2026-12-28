@@ -45,6 +45,9 @@ APP.maintenance = (function($) {
                 URL.revokeObjectURL(url);
             }
         };
+        xhr.onloadend = function() {
+            $('#button-save').attr("disabled", false);
+        };
         xhr.send();
     }
 
@@ -62,11 +65,11 @@ APP.maintenance = (function($) {
         var xhr = new XMLHttpRequest();
         xhr.open('POST', 'cgi-bin/load.sh', true);
         xhr.onload = function() {
-            if (xhr.status === 200) {
-                $('#button-load').attr("disabled", false);
-            }
             var myText = xhr.response;
             $('#text-load').text(myText);
+        };
+        xhr.onloadend = function() {
+            $('#button-load').attr("disabled", false);
         };
         xhr.send(formData);
     }
@@ -141,6 +144,7 @@ APP.maintenance = (function($) {
             url: 'cgi-bin/fw_upgrade.sh?get=upgrade',
             error: function(response) {
                 console.log('error', response);
+                setFwStatus("Error: no valid answer from the camera.");
             },
             success: function(response) {
                 setFwStatus(response);

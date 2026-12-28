@@ -54,7 +54,7 @@ void config_parse(FILE *fp)
         fgets(buf, MAX_LINE_LENGTH, fp);
         if (buf[0]!='#') // ignore the comments
         {
-            parsed=sscanf(buf, "%[^=] = %s", key, value);
+            parsed=sscanf(buf, "%127[^=] = %127s", key, value);
             if (parsed==2 && fconf_handler!=NULL)
                 (*fconf_handler)(key, value);
         }
@@ -69,7 +69,8 @@ void config_replace(char *filename, char *key, char *value)
     char *line;
     int parsed;
     FILE *fps, *fpt;
-    char tmpFile[L_tmpnam + 1]; // Add +1 for the null character. 
+    char tmpFile[MAX_LINE_LENGTH];
+    int found = 0, err = 0;
 
     lcase(filename);
     ucase(key);
@@ -80,10 +81,12 @@ void config_replace(char *filename, char *key, char *value)
         return;
     }
 
-    tmpnam(tmpFile);
+    // Same folder of the file, so that rename replaces it in one step
+    snprintf(tmpFile, sizeof(tmpFile), "%s.tmp", filename);
     fpt = fopen(tmpFile, "w");
     if (fpt == NULL) {
-        printf("Can't open file \"%s\": %s\n", filename, strerror(errno));
+        printf("Can't open file \"%s\": %s\n", tmpFile, strerror(errno));
+        fclose(fps);
         return;
     }
 
@@ -91,40 +94,27 @@ void config_replace(char *filename, char *key, char *value)
         line = fgets(buf, MAX_LINE_LENGTH, fps);
         if (line == NULL) break;
         if (buf[0] != '#') {
-            parsed = sscanf(buf, "%[^=] = %s", oldkey, oldvalue);
+            parsed = sscanf(buf, "%127[^=] = %127s", oldkey, oldvalue);
             if((parsed == 2) && (strcasecmp(key, oldkey) == 0)) {
-                sprintf(buf, "%s=%s\n", key, value);
+                snprintf(buf, sizeof(buf), "%s=%s\n", key, value);
+                found = 1;
             }
         }
-        fputs(buf, fpt);
+        if (fputs(buf, fpt) == EOF) err = 1;
     }
 
-    fclose(fpt);
+    if (fflush(fpt) != 0 || fsync(fileno(fpt)) != 0) err = 1;
+    if (fclose(fpt) != 0) err = 1;
     fclose(fps);
 
-    // Rename file (rename function is a cross-device link)
-    fps = fopen(filename, "w");
-    if (fps == NULL) {
-        printf("Can't open file \"%s\": %s\n", filename, strerror(errno));
-        return;
+    // Keep the old file if the new one is not complete or not changed
+    if (err)
+        printf("Can't write file \"%s\"\n", tmpFile);
+    else if (found && rename(tmpFile, filename) != 0) {
+        printf("Can't replace file \"%s\": %s\n", filename, strerror(errno));
+        err = 1;
     }
-
-    fpt = fopen(tmpFile, "r");
-    if (fpt == NULL) {
-        printf("Can't open file \"%s\": %s\n", filename, strerror(errno));
-        return;
-    }
-
-    while (!feof(fpt)) {
-        line = fgets(buf, MAX_LINE_LENGTH, fpt);
-        if (line == NULL) break;
-        fputs(buf, fps);
-    }
-
-    fclose(fpt);
-    fclose(fps);
-
-    remove(tmpFile);
+    if (err || !found) remove(tmpFile);
 }
 
 FILE *open_conf_file(const char* filename)

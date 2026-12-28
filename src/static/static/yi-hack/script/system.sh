@@ -495,7 +495,12 @@ if [[ $(get_config TIMELAPSE) == "yes" ]] ; then
         fi
         VDT=$(get_config TIMELAPSE_VDT)
         if [ ! -z "$VDT" ]; then
-            echo "$(get_config TIMELAPSE_VDT) /tmp/sd/yi-hack/script/create_avi.sh /tmp/sd/record/timelapse 1920x1080 5" >> /var/spool/cron/crontabs/root
+            # same resolution as time_lapse.sh
+            VRES="640x360"
+            if [[ $(get_config SNAPSHOT_LOW) == "no" ]] ; then
+                VRES="1920x1080"
+            fi
+            echo "$(get_config TIMELAPSE_VDT) /tmp/sd/yi-hack/script/create_avi.sh /tmp/sd/record/timelapse $VRES 5" >> /var/spool/cron/crontabs/root
         fi
     fi
 fi

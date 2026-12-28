@@ -1,6 +1,7 @@
 #!/bin/sh
 # Should be called with the path to the jpgs to be converted as first argument
 # resolution of the jpgs as the second argument, optional fps as third
+# The jpgs are removed only if the video has been completely written.
 
 if [ $# -le 1 ]; then
 	echo "usage: $0 path_to_jpgs resolution_of_jpgs [fps]"
@@ -15,41 +16,58 @@ if [ $# -eq 3 ]; then
 	fps_jpgs=$3
 fi
 
-_dir="/tmp/sd/.jpgs"
-_unique_name_count=1
+pid_file="/tmp/create_avi.pid"
+list_file="/tmp/create_avi.list"
+empty_file="/tmp/create_avi.empty"
+tmp_video="$path_jpgs/.Video.avi.tmp"
 
-while [ -d $_dir ]; do
-	_dir=$_dir$_unique_name_count
-	_unique_name_count=$((_unique_name_count+1))
-done
-mkdir $_dir
+cd "$path_jpgs" || exit 1
 
-# making a directory containing the jpgs in directory 'path_jpgs' and naming them X.jpeg where X is an ascending number starting from 1.
-count=1
-for file in $(ls $path_jpgs | sort -n); do
-	e=${file%*.jpeg}
-	f=${file%*.jpg}
-	if [ ! $e = $file ] || [ ! $f = $file ]; then
-		cp $path_jpgs/$file $_dir/$count.jpeg
+# only one conversion at a time
+if [ -f $pid_file ] && kill -0 "$(cat $pid_file)" 2>/dev/null; then
+	echo "another conversion is running"
+	exit 1
+fi
+echo $$ > $pid_file
+
+# copies of the jpgs left by the old versions of this script
+rm -rf /tmp/sd/.jpgs*
+
+# list of the jpgs, in ascending order; the ones taken from now on are left for the next video
+: > $list_file
+: > $empty_file
+count=0
+ls "$path_jpgs" | grep -E '\.jpe?g$' | sort -n > $list_file.all
+while read -r file; do
+	if [ -s "$path_jpgs/$file" ]; then
+		echo "$path_jpgs/$file" >> $list_file
 		count=$((count+1))
+	else
+		echo "$path_jpgs/$file" >> $empty_file
 	fi
-done
+done < $list_file.all
 
 # calling the program!
-if cd $path_jpgs; then
-	avimake -r $resolution_jpgs -l $_dir -n $((count-1)) -s $fps_jpgs
-	video_file=$(date +%Y-%m-%d_%H-%M-00)
-	mv Video.avi $video_file.avi
+ret=0
+if [ $count -gt 0 ]; then
+	if avimake -r $resolution_jpgs -l $list_file -n $count -s $fps_jpgs -o "$tmp_video" &&
+		mv "$tmp_video" "$path_jpgs/$(date +%Y-%m-%d_%H-%M-00).avi"; then
+		# remove processed files
+		while read -r file; do
+			rm -f "$file"
+		done < $list_file
+	else
+		echo "video not created, the jpgs are kept"
+		rm -f "$tmp_video"
+		ret=1
+	fi
 fi
 
-# remove processed files
-cd /tmp
-rm -r $path_jpgs/*.jpg
-rm -r $path_jpgs/*.jpeg
+# remove the empty jpgs (failed captures)
+while read -r file; do
+	[ -s "$file" ] || rm -f "$file"
+done < $empty_file
 
 # cleanup
-if cd $_dir; then
-	rm *
-	cd ..
-	rmdir $_dir
-fi
+rm -f $list_file $list_file.all $empty_file $pid_file
+exit $ret

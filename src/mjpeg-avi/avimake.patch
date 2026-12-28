@@ -1,0 +1,69 @@
+--- a/src/avi.c
++++ b/src/avi.c
+@@ -3,6 +3,7 @@
+ #include <string.h>
+ #include <unistd.h>
+ #include <assert.h>
++#include <sys/stat.h>
+ #include "avi.h"
+ // AVI atoms
+ 
+@@ -16,8 +17,28 @@
+ 
+ FILE *_ffopen(const char *location, int image)
+ {
++  static FILE *list = NULL;
+   char path[256];
+   memset(path, '\0', sizeof(path));
++
++  // The location can also be a text file, with the path of a jpg in each line.
++  // The images are always opened in ascending order, starting from 1.
++  if (image == 1) {
++    struct stat st;
++    if (list != NULL) {
++      fclose(list);
++      list = NULL;
++    }
++    if (stat(location, &st) == 0 && S_ISREG(st.st_mode)) {
++      list = fopen(location, "r");
++    }
++  }
++  if (list != NULL) {
++    if (fgets(path, sizeof(path), list) == NULL) return NULL;
++    path[strcspn(path, "\n")] = '\0';
++    return fopen(path, "r");
++  }
++
+   snprintf(path, sizeof(path), "%s/%d.jpg", location, image);
+   FILE *fp = fopen(path, "r");
+   if (fp == NULL) {
+--- a/src/main.c
++++ b/src/main.c
+@@ -2,6 +2,7 @@
+ #include <stdio.h>
+ #include <string.h>
+ #include <assert.h>
++#include <unistd.h>
+ 
+ #include "avi.h"
+ 
+@@ -20,6 +21,7 @@
+   printf("      under this folder, all files\n");
+   printf("      must be named accordingly:\n");
+   printf("      1.jpeg, 2.jpeg, ..., N.jpeg\n");
++  printf("      or text file with a jpg per line\n");
+   printf("    -n\n");
+   printf("      number of jpges to include in\n");
+   printf("      the video file\n");
+@@ -98,6 +100,11 @@
+   assert(fp != NULL);
+   output_AVI_file(fp, resolution, location, (unsigned long)atol(fps),
+                   (unsigned long)atol(nbrjpgs));
++  if (fflush(fp) != 0 || ferror(fp) || fsync(fileno(fp)) != 0) {
++    printf("Error writing %s\n", out_file);
++    fclose(fp);
++    return EXIT_FAILURE;
++  }
+   fseek(fp, 0, SEEK_END);
+   len = ftell(fp);
+   fseek(fp, 0, SEEK_SET);

@@ -310,14 +310,14 @@ start_onvif()
         echo -e "$ONVIF_USERPWD" >> $ONVIF_SRVD_CONF
         echo "" >> $ONVIF_SRVD_CONF
     fi
-    if [ ! -z $ONVIF_PROFILE_0 ]; then
+    if [ ! -z "$ONVIF_PROFILE_0" ]; then
         echo "#Profile 0" >> $ONVIF_SRVD_CONF
-        echo -e $ONVIF_PROFILE_0 >> $ONVIF_SRVD_CONF
+        echo -e "$ONVIF_PROFILE_0" >> $ONVIF_SRVD_CONF
         echo "" >> $ONVIF_SRVD_CONF
     fi
-    if [ ! -z $ONVIF_PROFILE_1 ]; then
+    if [ ! -z "$ONVIF_PROFILE_1" ]; then
         echo "#Profile 1" >> $ONVIF_SRVD_CONF
-        echo -e $ONVIF_PROFILE_1 >> $ONVIF_SRVD_CONF
+        echo -e "$ONVIF_PROFILE_1" >> $ONVIF_SRVD_CONF
         echo "" >> $ONVIF_SRVD_CONF
     fi
 
@@ -510,7 +510,7 @@ if [ "$ACTION" == "start" ] ; then
         fi
     elif [ "$NAME" == "all" ]; then
         start_rtsp
-        start_onvif null
+        start_onvif null null
         start_wsdd
         start_ftpd null
         if [ "$HV" == "11" ] || [ "$HV" == "12" ]; then

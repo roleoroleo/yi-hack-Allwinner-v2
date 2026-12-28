@@ -97,6 +97,8 @@ fi
 # Change temporarily \n with \t (2 bytes)
 POST_DATA="${POST_DATA//\\n/\\t}"
 IFS=$(echo -en "\n\b")
+# keys not saved, the value is not valid
+REJECTED=""
 ROWS=$(echo "$POST_DATA" | jq -r '. | keys[] as $k | "\($k)=\(.[$k])"')
 for ROW in $ROWS; do
     KEY=$(echo "$ROW" | cut -d'=' -f1)
@@ -127,12 +129,15 @@ for ROW in $ROWS; do
             echo "$VALUE" > $YI_HACK_PREFIX/etc/hostname
         fi
     elif [ "$KEY" == "MOTION_IMAGE_DELAY" ] ; then
+        VAR="0"
         if $(validateNumber $VALUE); then
             VALUE=$(echo $VALUE | sed 's/,/./g')
-            VAR=$(awk 'BEGIN{ print "'$VALUE'"<="'5.0'" }')
-            if [ "$VAR" == "1" ]; then
-                sed -i "s/^\(${KEY}\s*=\s*\).*$/\1${VALUE}/" $CONF_FILE
-            fi
+            VAR=$(awk "BEGIN{ print ($VALUE >= 0 && $VALUE <= 5.0) }" 2>/dev/null)
+        fi
+        if [ "$VAR" == "1" ]; then
+            sed -i "s/^\(${KEY}\s*=\s*\).*$/\1${VALUE}/" $CONF_FILE
+        else
+            REJECTED="$REJECTED $KEY"
         fi
     elif [ "$KEY" == "PROXYCHAINS_SERVERS" ] ; then
         VALUE=$(echo $VALUE | sed 's/^\"//g')
@@ -143,6 +148,8 @@ for ROW in $ROWS; do
     elif [ "$KEY" == "TIMELAPSE_DT" ] ; then
         if $(validateDT $VALUE); then
             sed -i "s/^\(${KEY}\s*=\s*\).*$/\1${VALUE}/" $CONF_FILE
+        else
+            REJECTED="$REJECTED $KEY"
         fi
     else
         KEY=$(echo "$KEY" | sedencode)
@@ -157,5 +164,8 @@ done
 printf "Content-type: application/json\r\n\r\n"
 
 printf "{\n"
+if [ -n "$REJECTED" ]; then
+    printf "\"%s\":\"%s\",\n" "message" "Saved, except (value not valid):$REJECTED"
+fi
 printf "\"%s\":\"%s\"\\n" "error" "false"
 printf "}"

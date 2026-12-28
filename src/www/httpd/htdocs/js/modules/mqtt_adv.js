@@ -16,13 +16,20 @@ APP.mqtt_adv = (function($) {
     function fetchConfigs() {
         loadingStatusElem = $('#loading-status');
         loadingStatusElem.text("Loading...");
+        // the empty fields would overwrite the settings
+        $('#button-save').prop('disabled', true);
 
         $.ajax({
             type: "GET",
             url: 'cgi-bin/get_configs.sh?conf=mqtt_advertise',
             dataType: "json",
             success: function(response) {
+                if (response.error) {
+                    loadingStatusElem.text("Error while loading");
+                    return;
+                }
                 loadingStatusElem.fadeOut(500);
+                $('#button-save').prop('disabled', false);
 
                 $.each(response, function(key, state) {
                     if (key == "HOMEASSISTANT_BOOT" || key == "HOMEASSISTANT_CRON" || key == "HOMEASSISTANT_ENABLE" ||
@@ -38,6 +45,7 @@ APP.mqtt_adv = (function($) {
                 });
             },
             error: function(response) {
+                loadingStatusElem.text("Error while loading");
                 console.log('error', response);
             }
         });
@@ -70,7 +78,10 @@ APP.mqtt_adv = (function($) {
             data: JSON.stringify(configs),
             dataType: "json",
             success: function(response) {
-                saveStatusElem.text("Saved");
+                if (response && response.error === "false")
+                    saveStatusElem.text(response.message || "Saved");
+                else
+                    saveStatusElem.text((response && response.message) || "Error while saving");
             },
             error: function(response) {
                 saveStatusElem.text("Error while saving");

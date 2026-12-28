@@ -19,13 +19,20 @@ APP.configurations = (function($) {
     function fetchConfigs() {
         loadingStatusElem = $('#loading-status');
         loadingStatusElem.text("Loading...");
+        // the empty fields would overwrite the settings
+        $('#button-save').prop('disabled', true);
 
         $.ajax({
             type: "GET",
             url: 'cgi-bin/get_configs.sh?conf=system',
             dataType: "json",
             success: function(response) {
+                if (response.error) {
+                    loadingStatusElem.text("Error while loading");
+                    return;
+                }
                 loadingStatusElem.fadeOut(500);
+                $('#button-save').prop('disabled', false);
 
                 $.each(response, function(key, state) {
                     if (key == "HOSTNAME" || key == "TIMEZONE" || key == "TIMELAPSE_DT" || key == "TIMELAPSE_VDT" || key == "NTP_SERVER" || key == "HTTPD_PORT" || key == "RTSP_PORT" || key == "USERNAME" || key == "SYSLOG_SERVER")
@@ -41,6 +48,7 @@ APP.configurations = (function($) {
                 });
             },
             error: function(response) {
+                loadingStatusElem.text("Error while loading");
                 console.log('error', response);
             }
         });
@@ -93,10 +101,10 @@ APP.configurations = (function($) {
             data: escapedConfigData,
             dataType: "json",
             success: function(response) {
-                if (response && response.error === "true")
-                    saveStatusElem.text(response.message || "Error while saving");
+                if (response && response.error === "false")
+                    saveStatusElem.text(response.message || "Saved");
                 else
-                    saveStatusElem.text("Saved");
+                    saveStatusElem.text((response && response.message) || "Error while saving");
             },
             error: function(response) {
                 saveStatusElem.text("Error while saving");

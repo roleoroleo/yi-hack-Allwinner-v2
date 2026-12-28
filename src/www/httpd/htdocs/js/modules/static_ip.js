@@ -45,7 +45,7 @@ APP.static_ip = (function($) {
                     if (!response || !response.error) {
                         saveStatusElem.text("Not saved, generic error.");
                     } else if (response.error == "true") {
-                        saveStatusElem.text("Not saved, passwords don't match.");
+                        saveStatusElem.text("Not saved, generic error.");
                     } else {
                         saveStatusElem.text("Saved");
                     }
@@ -61,13 +61,20 @@ APP.static_ip = (function($) {
     function updateStaticIPPage() {
         loadingStatusElem = $('#loading-static-ip-status');
         loadingStatusElem.text("Loading...");
+        // the empty fields would overwrite the settings
+        $('#button-save-static-ip').prop('disabled', true);
 
         $.ajax({
             type: "GET",
             url: 'cgi-bin/get_configs.sh?conf=system',
             dataType: "json",
             success: function(response) {
+                if (response.error) {
+                    loadingStatusElem.text("Error while loading");
+                    return;
+                }
                 loadingStatusElem.fadeOut(500);
+                $('#button-save-static-ip').prop('disabled', false);
 
                 $.each(response, function(key, state) {
                     if (key == "STATIC_IP" || key == "STATIC_MASK" || key == "STATIC_GW" || key == "STATIC_DNS1" || key == "STATIC_DNS2")
@@ -75,6 +82,7 @@ APP.static_ip = (function($) {
                 });
             },
             error: function(response) {
+                loadingStatusElem.text("Error while loading");
                 console.log('error', response);
             }
         });

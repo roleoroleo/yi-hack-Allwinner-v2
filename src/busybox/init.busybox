@@ -9,28 +9,30 @@ source config.busybox
 
 rm -rf ./_install
 
-if [ ! -f "${ARCHIVE}" ]; then
-    wget "${MAIN_URL}"
-    if [ $? !=0 ]; then
-        wget "${MAIN_URL_ALT}"
-        tar xvf "${ARCHIVE_ALT}"
-    else
-        tar xvf "${ARCHIVE}"
+if [ ! -f "${ARCHIVE}" ] && [ ! -f "${ARCHIVE_ALT}" ]; then
+    if ! wget -O "${ARCHIVE}" "${MAIN_URL}"; then
+        rm -f "${ARCHIVE}"
+        if ! wget -O "${ARCHIVE_ALT}" "${MAIN_URL_ALT}"; then
+            rm -f "${ARCHIVE_ALT}"
+            exit 1
+        fi
     fi
 fi
 
-if [ ! -f "${BUILD_FOLDER}" ]; then
-    tar xvf "${ARCHIVE}"
-    if [ $? != 0 ]; then
-        tar xvf "${ARCHIVE_ALT}"
-    fi
+rm -rf "${BUILD_FOLDER}"
+if [ -f "${ARCHIVE}" ]; then
+    tar xvf "${ARCHIVE}" || exit 1
+else
+    # The folder of the GitHub archive has a different name
+    mkdir "${BUILD_FOLDER}" || exit 1
+    tar xvf "${ARCHIVE_ALT}" -C "${BUILD_FOLDER}" --strip-components=1 || exit 1
 fi
 
-cd "${BUILD_FOLDER}"
+cd "${BUILD_FOLDER}" || exit 1
 
-patch -p1 < ../gzdef.patch
-patch -p1 < ../onvif.patch
-patch -p1 < ../auth.patch
+patch -p1 < ../gzdef.patch || exit 1
+patch -p1 < ../onvif.patch || exit 1
+patch -p1 < ../auth.patch || exit 1
 
 cp ../.config ./ || exit 1
 

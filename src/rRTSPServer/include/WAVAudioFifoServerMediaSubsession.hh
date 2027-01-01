@@ -43,10 +43,8 @@ protected:
     virtual ~WAVAudioFifoServerMediaSubsession();
 
 protected: // redefined virtual functions
-    virtual void seekStreamSource(FramedSource* inputSource, double& seekNPT, double streamDuration, u_int64_t& numBytes);
-    virtual void setStreamSourceScale(FramedSource* inputSource, float scale);
-    virtual void setStreamSourceDuration(FramedSource* inputSource, double streamDuration, u_int64_t& numBytes);
-
+    // seekStreamSource(), setStreamSourceScale() and setStreamSourceDuration() are
+    // not redefined: the source is a replica of a live fifo, shared by all the clients
     virtual FramedSource* createNewStreamSource(unsigned clientSessionId,
                                                 unsigned& estBitrate);
     virtual RTPSink* createNewRTPSink(Groupsock* rtpGroupsock,

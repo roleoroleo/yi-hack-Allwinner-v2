@@ -53,58 +53,6 @@ WAVAudioFifoServerMediaSubsession
 ::~WAVAudioFifoServerMediaSubsession() {
 }
 
-void WAVAudioFifoServerMediaSubsession
-::seekStreamSource(FramedSource* inputSource, double& seekNPT, double streamDuration, u_int64_t& numBytes) {
-    WAVAudioFifoSource* wavSource;
-    if (fBitsPerSample > 8) {
-        // "inputSource" is a filter; its input source is the original WAV file source:
-        wavSource = (WAVAudioFifoSource*)(((FramedFilter*)inputSource)->inputSource());
-    } else {
-        // "inputSource" is the original WAV file source:
-        wavSource = (WAVAudioFifoSource*)inputSource;
-    }
-
-    unsigned seekSampleNumber = (unsigned)(seekNPT*fSamplingFrequency);
-    unsigned seekByteNumber = seekSampleNumber*((fNumChannels*fBitsPerSample)/8);
-
-    wavSource->seekToPCMByte(seekByteNumber);
-
-    setStreamSourceDuration(inputSource, streamDuration, numBytes);
-}
-
-void WAVAudioFifoServerMediaSubsession
-::setStreamSourceDuration(FramedSource* inputSource, double streamDuration, u_int64_t& numBytes) {
-    WAVAudioFifoSource* wavSource;
-    if (fBitsPerSample > 8) {
-        // "inputSource" is a filter; its input source is the original WAV file source:
-        wavSource = (WAVAudioFifoSource*)(((FramedFilter*)inputSource)->inputSource());
-    } else {
-        // "inputSource" is the original WAV file source:
-        wavSource = (WAVAudioFifoSource*)inputSource;
-    }
-
-    unsigned numDurationSamples = (unsigned)(streamDuration*fSamplingFrequency);
-    unsigned numDurationBytes = numDurationSamples*((fNumChannels*fBitsPerSample)/8);
-    numBytes = (u_int64_t)numDurationBytes;
-
-    wavSource->limitNumBytesToStream(numDurationBytes);
-}
-
-void WAVAudioFifoServerMediaSubsession
-::setStreamSourceScale(FramedSource* inputSource, float scale) {
-    int iScale = (int)scale;
-    WAVAudioFifoSource* wavSource;
-    if (fBitsPerSample > 8) {
-        // "inputSource" is a filter; its input source is the original WAV file source:
-        wavSource = (WAVAudioFifoSource*)(((FramedFilter*)inputSource)->inputSource());
-    } else {
-        // "inputSource" is the original WAV file source:
-        wavSource = (WAVAudioFifoSource*)inputSource;
-    }
-
-    wavSource->setScaleFactor(iScale);
-}
-
 FramedSource* WAVAudioFifoServerMediaSubsession
 ::createNewStreamSource(unsigned /*clientSessionId*/, unsigned& estBitrate) {
     FramedSource* resultSource = NULL;

@@ -59,6 +59,8 @@
 
 #include "rRTSPServer.h"
 
+#define AUDIO_FIFO_REQUESTED "/tmp/audio_fifo.requested" // created by system.sh
+
 #define MAX_FRAMES_PER_POLL 64            // frames parsed from the shared buffer in a single poll
 #define MAX_BAD_POLLS 10                  // consecutive polls with an invalid header before a resync
 #define COUNTER_MASK 0xFFFFFFFF           // the frame counter in the header is 32 bit
@@ -2043,6 +2045,17 @@ int main(int argc, char** argv)
     } else if (model == B091QP) {
         buf_offset = BUF_OFFSET_B091QP;
         frame_header_size = FRAME_HEADER_SIZE_B091QP;
+    }
+
+    // The fifo is created by rmm (libasound) when it opens the microphone, which
+    // can be well after this daemon starts. If rmm was asked to create it, don't
+    // lose the audio until the next restart: create it here, libasound accepts an
+    // existing fifo.
+    if ((audio == 1) && (stat(inputAudioFileName, &stat_buffer) != 0) &&
+            (stat(AUDIO_FIFO_REQUESTED, &stat_buffer) == 0)) {
+        if ((mkfifo(inputAudioFileName, 0666) != 0) && (errno != EEXIST)) {
+            fprintf(stderr, "unable to create %s: %s\n", inputAudioFileName, strerror(errno));
+        }
     }
 
     // If fifo doesn't exist, disable audio

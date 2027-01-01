@@ -28,6 +28,7 @@
 #include "ADTSAudioFramedMemoryServerMediaSubsession.hh"
 #include "ADTSAudioFileServerMediaSubsession_BC.hh"
 #include "PCMAudioFileServerMediaSubsession_BC.hh"
+#include "RTSPServer_BC.hh"
 #include "WAVAudioFifoServerMediaSubsession.hh"
 #include "WAVAudioFifoSource.hh"
 #include "AudioFramedMemorySource.hh"
@@ -2137,7 +2138,7 @@ int main(int argc, char** argv)
     }
 
     // Create the RTSP server:
-    RTSPServer* rtspServer = RTSPServer::createNew(*env, port, authDB);
+    RTSPServer* rtspServer = RTSPServer_BC::createNew(*env, port, authDB);
     if (rtspServer == NULL) {
         fprintf(stderr, "Failed to create RTSP server: %s\n", env->getResultMsg());
         exit(1);
